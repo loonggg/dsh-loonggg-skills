@@ -98,7 +98,7 @@ for t in 3 20 46 70 92; do n=$(python3 -c "print(int(round($t*24)))"); \
 
 | 要什么 | 本机位置 | 装法 |
 | --- | --- | --- |
-| Node 22 | `/Users/loonggg/.nvm/versions/node/v22.21.1/bin/node` | 已有 |
+| Node 22 | `node`（PATH 中，`node -v` 确认 22.x） | 已有 |
 | playwright | 同上 `lib/node_modules/playwright`，用软链 | `new_film.sh` 自动做 |
 | Chrome | `/Applications/Google Chrome.app` | 已有 |
 | ffmpeg / ffprobe | `/opt/homebrew/bin` | 已有 |

@@ -1,6 +1,6 @@
 {
   "name": "dsh-loonggg-skills",
-  "version": "2.24.0",
+  "version": "2.24.1",
   "type": "module",
   "description": "loonggg/skills 合集：把 15 个开源技能打包成一个 DSH 插件，并在侧边栏提供「创作工坊」面板与分页成果页。",
   "icon": "./icon.svg",

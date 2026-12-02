@@ -5,8 +5,8 @@
 | | |
 | --- | --- |
 | 成语 | 狐假虎威 |
-| 工程 | `/Users/loonggg/Documents/test/hujiahuwei/film/` |
-| 成片 | `/Users/loonggg/Documents/test/hujiahuwei/狐假虎威-优化版.mp4` |
+| 工程 | `~/Documents/test/<成语拼音>-film/film/` |
+| 成片 | `~/Documents/test/<成语拼音>-film/<成语>-优化版.mp4` |
 | 规格 | 1080×1440 · 24fps · 103.42s · h264 + aac · 42MB |
 | 配音 | MiniMax `speech-02-hd`：旁白 `audiobook_male_1` 0.95、狐狸 `female-shaonv` 0.98、老虎 `male-qn-badao` 0.92 |
 | 台词 | 22 条，总语音 67.6 秒 |

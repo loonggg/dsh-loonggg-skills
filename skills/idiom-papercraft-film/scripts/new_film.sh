@@ -19,7 +19,7 @@ cd "$DEST"
 
 # renderer needs playwright; point at the machine's global install instead of downloading a browser
 NM="$(npm root -g 2>/dev/null || true)"
-for cand in "$NM" /Users/loonggg/.nvm/versions/node/v22.21.1/lib/node_modules "$(dirname "$(command -v node)")/../lib/node_modules"; do
+for cand in "$NM" "$(dirname "$(command -v node)")/../lib/node_modules"; do
   if [ -d "$cand/playwright" ]; then NM="$cand"; break; fi
 done
 if [ -d "$NM/playwright" ]; then

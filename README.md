@@ -15,21 +15,21 @@
 
 ```bash
 dsh plugin --profile desktop add \
-  "https://github.com/loonggg/dsh-loonggg-skills/releases/download/v2.24.0/dsh-loonggg-skills-2.24.0.tgz"
+  "https://github.com/loonggg/dsh-loonggg-skills/releases/download/v2.24.1/dsh-loonggg-skills-2.24.1.tgz"
 ```
 
 装完重启 DSH，在「插件」页启用「创作工坊」。
 
 ### 方式二：从目录安装
 
-1. 解压 `dsh-loonggg-skills-2.24.0.tgz`，得到 `package/` 目录。
+1. 解压 `dsh-loonggg-skills-2.24.1.tgz`，得到 `package/` 目录。
 2. 打开 DSH 的「插件」页，点「添加插件」，选择这个目录。
 3. 在插件列表里启用「创作工坊」，刷新或重启 DSH。
 
 ### 方式三：用 CLI 安装本地包
 
 ```bash
-tar -xzf dsh-loonggg-skills-2.24.0.tgz
+tar -xzf dsh-loonggg-skills-2.24.1.tgz
 dsh plugin --profile desktop add "$PWD/package"
 ```
 
