@@ -22,12 +22,12 @@
       },
       "versions": [
         {
-          "version": "2.24.0",
-          "publishTimestamp": 1796195604,
+          "version": "2.24.1",
+          "publishTimestamp": 1796196235,
           "source": {
             "type": "git",
             "url": "https://github.com/loonggg/dsh-loonggg-skills",
-            "commit": "6322aca7f77c06c70f459d146a61c173c4a24ef3"
+            "commit": "99bd3b1f61bf9019244b30fdf24d0025059a2308"
           }
         }
       ]
