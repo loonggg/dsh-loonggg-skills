@@ -1,0 +1,114 @@
+{
+ "title": "孙悟空拜师学艺",
+ "kind": "minimax",
+ "model": "speech-2.8-hd",
+ "voice": "Chinese (Mandarin)_Kind-hearted_Antie",
+ "speed": 0.9,
+ "placeholder": false,
+ "spreads": [
+  {
+   "n": 1,
+   "key": "huaguoshan",
+   "file": "narration-01.mp3",
+   "seconds": 17.87,
+   "chars": 63,
+   "text": "07b25ab9055d"
+  },
+  {
+   "n": 2,
+   "key": "chushi",
+   "file": "narration-02.mp3",
+   "seconds": 16.82,
+   "chars": 64,
+   "text": "d6f9b42fdb45"
+  },
+  {
+   "n": 3,
+   "key": "shuilian",
+   "file": "narration-03.mp3",
+   "seconds": 19.52,
+   "chars": 66,
+   "text": "846efbe7237a"
+  },
+  {
+   "n": 4,
+   "key": "xinshi",
+   "file": "narration-04.mp3",
+   "seconds": 16.11,
+   "chars": 58,
+   "text": "71167de23022"
+  },
+  {
+   "n": 5,
+   "key": "chuhai",
+   "file": "narration-05.mp3",
+   "seconds": 13.84,
+   "chars": 52,
+   "text": "513924ba22c6"
+  },
+  {
+   "n": 6,
+   "key": "zhao",
+   "file": "narration-06.mp3",
+   "seconds": 15.55,
+   "chars": 55,
+   "text": "247d9ffc1c4c"
+  },
+  {
+   "n": 7,
+   "key": "baishi",
+   "file": "narration-07.mp3",
+   "seconds": 16.87,
+   "chars": 63,
+   "text": "598c1d8ad48b"
+  },
+  {
+   "n": 8,
+   "key": "quming",
+   "file": "narration-08.mp3",
+   "seconds": 15.12,
+   "chars": 58,
+   "text": "82357fd544d2"
+  },
+  {
+   "n": 9,
+   "key": "qinian",
+   "file": "narration-09.mp3",
+   "seconds": 12.75,
+   "chars": 47,
+   "text": "ce33611e01ca"
+  },
+  {
+   "n": 10,
+   "key": "sangeng",
+   "file": "narration-10.mp3",
+   "seconds": 24.55,
+   "chars": 79,
+   "text": "df82d9c7aa02"
+  },
+  {
+   "n": 11,
+   "key": "bian",
+   "file": "narration-11.mp3",
+   "seconds": 21.95,
+   "chars": 75,
+   "text": "255fbbe1b958"
+  },
+  {
+   "n": 12,
+   "key": "jiaoao",
+   "file": "narration-12.mp3",
+   "seconds": 21.71,
+   "chars": 78,
+   "text": "2ca2aee9b75a"
+  },
+  {
+   "n": 13,
+   "key": "huijia",
+   "file": "narration-13.mp3",
+   "seconds": 19.84,
+   "chars": 74,
+   "text": "330cf8bc9a64"
+  }
+ ]
+}

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Creation Studio",
+    "description": "Adds a Creation Studio panel and a Results page to the sidebar, bundling 15 open-source skills: HTML slides to PPTX, Chuizi/TED-style decks, five video pipelines (AI news video, AI explainer, vertical reel, idiom paper-cut film, pop-up book), six information-graphic generators, and hand-drawn Minicharts as its own Charts category. Finished outputs are all registered in a results gallery paginated 20 per page; the Tasks page distills tasks, progress, blockers and deliverables from recent sessions."
+  }
+}

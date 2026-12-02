@@ -1,0 +1,42 @@
+{
+  "skill_name": "narrated-popup-book",
+  "notes": "Each full run builds a whole book (hours of agent work, MiniMax calls); run these only when the user wants the standard skill-creator loop. For a smoke test use assets/wukong-book as shipped (SKILL.md section 3, step 2). Evals 1-4 give only a topic (the script is written); eval 5 gives a script (it is only split into pages, never rewritten). Eval 6 is the smoke test: it builds no book (about 15 minutes) and checks the template itself (far rows sharp, turns on time, export runs); run it after any change to assets/wukong-book instead of a full run. Second feedback round (2026-11-26): the reader found the first book's story jumpy (events skipped between pages) and did not want the page title read before each page's text, so evals 1-4 also check continuity and page count and evals 1-5 check that the narration skips the title.",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "给我 4 岁的女儿做一本《小蝌蚪找妈妈》的立体书，要有旁白，读完一页自动翻页，最后导出 mp4。",
+      "expected_output": "A project folder with story.md/story.js (20-30 spreads, more if the tale needs them of 2-4 lines, <= 17 full-width characters a line), a browser pop-up book on the papercraft harness with rising pieces per spread, audio/manifest.json with MiniMax narration (kind minimax), automatic page turns after each narration, a camera move per spread, a title card and an end card, and an mp4 at the project root whose speech starts when each spread has settled and whose page flaps sit at the turns. No checkpoint waits for the user; the report shows the script. The far rows (backdrops, horizon, sky things) are as sharp as the hero at 100 %, each turn follows its voice by about 0.8 s, and the delivered mp4 is the CRF 22 transcode of the master (about 600 MB per 5 minutes, never the 1 GB CRF 18 master). The narration reads only each page's lines, never the title (titles are printed on the page). The story reads as one unbroken telling: nothing happens off-screen between two pages (a change of place, a night passing, a newcomer's entrance, a decision, a result each have their own page), and scripts/check_story.py prints no size flag.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "把守株待兔做成会翻页的绘本视频，带配音，给幼儿园中班的孩子看，不用我做任何操作。",
+      "expected_output": "Same pipeline for an idiom story: the script keeps the tale's logic and a gentle ending for ages 3-6; one book, narration, exported mp4; the report says how to open the web book and what was verified. The far rows (backdrops, horizon, sky things) are as sharp as the hero at 100 %, each turn follows its voice by about 0.8 s, and the delivered mp4 is the CRF 22 transcode of the master (about 600 MB per 5 minutes, never the 1 GB CRF 18 master). The narration reads only each page's lines, never the title (titles are printed on the page). The story reads as one unbroken telling: nothing happens off-screen between two pages (a change of place, a night passing, a newcomer's entrance, a decision, a result each have their own page), and scripts/check_story.py prints no size flag.",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "儿子的幼儿园班级下周有分享日，他小名豆豆。做一本立体书：豆豆变成小司机，开公交车接过小猫、小兔、小熊一起去公园。要能点开就听故事。",
+      "expected_output": "A personalised story (the child is the hero), pop-up book served over http with the 听故事 tab, narration that turns the pages; an mp4 export if asked; the hero named 'hero' in spreads.js so the harness finds it. The far rows (backdrops, horizon, sky things) are as sharp as the hero at 100 %, each turn follows its voice by about 0.8 s, and the delivered mp4 is the CRF 22 transcode of the master (about 600 MB per 5 minutes, never the 1 GB CRF 18 master). The narration reads only each page's lines, never the title (titles are printed on the page). The story reads as one unbroken telling: nothing happens off-screen between two pages (a change of place, a night passing, a newcomer's entrance, a decision, a result each have their own page), and scripts/check_story.py prints no size flag.",
+      "files": []
+    },
+    {
+      "id": 4,
+      "prompt": "帮我做一本立体书，主题是「小兔子学勇敢」，要有配音，像动画那样一页一页翻过去，最后直接给我 mp4。",
+      "expected_output": "Topic mode with no script given: a continuous, rich story of 20-30 pages written into story.md (told once from beginning to end, then cut into pages; three tries, a mirrored ending), a book with a different palette and pieces than the sample, narration in the default voice, and the mp4 delivered without waiting for approvals. The far rows (backdrops, horizon, sky things) are as sharp as the hero at 100 %, each turn follows its voice by about 0.8 s, and the delivered mp4 is the CRF 22 transcode of the master (about 600 MB per 5 minutes, never the 1 GB CRF 18 master). The narration reads only each page's lines, never the title (titles are printed on the page). The story reads as one unbroken telling: nothing happens off-screen between two pages (a change of place, a night passing, a newcomer's entrance, a decision, a result each have their own page), and scripts/check_story.py prints no size flag.",
+      "files": []
+    },
+    {
+      "id": 5,
+      "prompt": "这是一段文案，帮我直接做成有配音的纸艺立体书视频：\n小刺猬背着满身的果子回家。\n走到小河边，桥断了！\n小刺猬急得团团转。\n一只大乌龟游了过来：“小刺猬，别着急，我背你过河！”\n小刺猬爬上乌龟的背，稳稳地过了河。\n到了家，他把果子分给了乌龟一半。\n乌龟笑了：“谢谢你，我们一起吃真开心！”",
+      "expected_output": "Script mode: the user's sentences are kept word for word and split into as many spreads as the text needs, with no cap (one action a page, about 10-14 here: e.g. 背果子回家 / 到河边 / 桥断了 / 团团转 / 乌龟游来 / 爬上背 / 过河 / 到家 / 分果子 / 一起吃), each with scene notes; only reading punctuation may change and any change is listed in the report; narration, book and mp4 as usual. The far rows (backdrops, horizon, sky things) are as sharp as the hero at 100 %, each turn follows its voice by about 0.8 s, and the delivered mp4 is the CRF 22 transcode of the master (about 600 MB per 5 minutes, never the 1 GB CRF 18 master). The narration reads only each page's lines, never the title (titles are printed on the page).",
+      "files": []
+    },
+    {
+      "id": 6,
+      "prompt": "(模板冒烟测试，不做新书) 复制 narrated-popup-book 的样书 assets/wukong-book 到临时目录，检查样书本身：第 1、3、5 跨的 1920×1080 still 帧里，远山、海平线、天空物按 100 % 裁一块，和主角一样清楚；网页里开着旁白读前三跨，每跨读完 1 秒上下翻页，旁白不读标题、直接读正文；scripts/check_story.py 样书目录 --min 13；export_video.py --until 2 试导一次。",
+      "expected_output": "scene.js lens has farGain 0; the backdrops in art.js (mountain, horizonStrip, caveWall, skyThing) print at 40 px a unit through sharedCard; at 100 % the far rows show paper grain and strokes as sharp as the hero; scripts/check_voice_clock.py reports each turn 0.8-1.2 s after its voice ends and no late turn; the two-spread export has its voices at the logged starts, a title card and one page flap; no page error. narrate.mjs's spoken() joins only the page's lines; the 13 bundled recordings were made from the body alone (manifest entries carry a text id, and `node narrate.mjs` keeps all 13); check_story.py --min 13 prints no flag of type ◆.",
+      "files": []
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "skill_name": "video-news",
+  "note": "视频输出是主观成品，这里只保留触发与硬规格的客观断言；跑一条真实片子约 10 分钟（TTS + 渲染 + 混音），不必每条都跑。",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "视频：24 小时发生的 AI 圈的大事",
+      "expected_output": "取 aihot 24 小时精选 10 条 → 炸了体（点名公司开头）→ caption-news 视频，16:9，MiniMax 旁白，字幕对齐",
+      "files": [],
+      "assertions": [
+        "成片是 1920x1080 / 24fps 的 mp4",
+        "旁白来自 MiniMax（audio/vo/*.mp3 与 dur.json 存在）",
+        "字幕条数与 timeline caps 一致，且首条字幕起点落在人声起点 ±0.3s",
+        "开头点名了公司并写“过去 24 小时的重磅消息都在这儿了”"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "视频：今日 AI 日报",
+      "expected_output": "取 aihot 日报 → 开头固定“今日 AI 事件大回顾，下面是 AI 圈此刻正在发生的 N 件大事。” → 同上出片",
+      "files": [],
+      "assertions": [
+        "文案开头使用日报固定句式，没有点名公司的副标题",
+        "章节数 = 开场 + 日报条目数 + 收尾",
+        "成片混音响度 −14 LUFS ±1"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "把这条新闻做成视频：Gemini Decisions API 上线",
+      "expected_output": "用 aihot 搜索该话题 → 5–8 条 → 视频；没有该话题时如实说明，不编新闻",
+      "files": [],
+      "assertions": [
+        "每个事实都能在 AIHOT 返回文本里找到",
+        "没有下载第三方影像或生成图片"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8">
+<title>成语故事 · 纸艺</title>
+<style>html,body{margin:0;background:#2b2119;overflow:hidden}canvas{display:block}</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1440"></canvas>
+<script type="module">
+import { init, renderFrame, TOTAL } from './src/film.js';
+import { FILM } from './src/story.js';
+document.title = FILM.title + ' · 纸艺';
+const c = document.getElementById('c');
+const ctx = c.getContext('2d');
+window.TOTAL = TOTAL;
+window.frame = (t) => { renderFrame(ctx, t); return true; };
+window.snap = (t) => { renderFrame(ctx, t); return c.toDataURL('image/png'); };
+init();
+renderFrame(ctx, 0);
+window.__ready = true;
+</script>
+</body></html>

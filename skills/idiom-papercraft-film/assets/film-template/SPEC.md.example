@@ -1,0 +1,45 @@
+# 成语故事 · 纸艺镜头 film — paper spec
+
+BRIEF      A 3:4 (1080x1440) papercut diorama film of the Chinese fable 狐假虎威, 90-100 s, 24 fps, Mandarin
+           narration (MiniMax), short cream subtitle pills. Reference: user's 坐井观天 papercraft video — layered
+           illustrated cardstock diorama, visible fibre, cream cut edges, soft coloured shadows, slow camera pushes /
+           pans / crane moves, no CG gloss. Take its craft: matte printed cards, layered collage prints, cut edges,
+           shallow paper set, warm low key, depth-of-field falloff at frame edges, subtitle pill. Not its subject.
+SUBJECT    A forest at golden hour. A tiger catches a fox; the fox bluffs that it is king of beasts and walks ahead of
+           the tiger; the beasts flee the tiger; the tiger thinks they fear the fox. First read: the fox's face.
+STOCK      300 gsm warm white cardstock for characters and sky; kraft-tinted card for tree trunks; thinner watercolour
+           sheet for mountains; corrugated only for the well/rocks? (no) — smooth card + one quiet fibre everywhere.
+PALETTE     sky        #dfe7d3 -> #f2e4c6 (late afternoon paper sky)
+            cloud      #f7f1e2
+            far ridge  #9fb08a / #8ba077 / #7b9068 (step in value)
+            near ridge #6f8659 / #5d7449
+            forest     #7e9a5c / #93ad6d / #556b3f  (muted paper greens)
+            trunk      #7d5a3d / #5f412c
+            ground     #d9c8a3 sand / #c8b58c path / #9aa86a moss
+            tiger      #e08a3c / #c56b28 / cream #f3e4c4 / stripe #4a3222 / nose #b8624a
+            fox        #d2703a / #b85526 / cream #f2ddb6 / ear-tip #5c3a28 / sock #4a3226
+            ink        #3b2a1c   seal red #b4432f
+LIGHT      warm key from upper-left (az 300 deg, el 52 deg), frontal fill 0.28, shadow tint #6b4423 at 0.18-0.26,
+           sky bounce cool #a9b6a0 at 0.05. No specular. Golden rim on top edges of cards.
+LENS       virtual long lens; camera pans/dollies slowly (1.00 -> 1.07 over a shot, ease in-out), no handheld shake.
+           Sharp band on characters; far layers baked blur 1.5-2.5 px, foreground 8-12 px at 1080p.
+CAST       who speaks, with which voice: narrator audiobook_male_1 0.95; hero A female-shaonv 0.98; ...
+SHOTS      S1 title + world | S2 the hero's power | S3 meeting | S4 doubt | S5 the plan | S6 persuaded |
+           S7 procession | S8 witness 1 | S9 flee | S10 witness 2 | S11 scatter | S12 the turn | S13 smug |
+           S14 end card   (one line per shot: what the camera sees, nothing about the code)
+FORMAT     1080x1440, 24 fps, ~95 s, H.264 yuv420p + AAC 192k. Platform: vertical feed (safe margins 120 top / 260
+           bottom kept for subtitle pill).
+GROUND     layered paper: sky sheet, nested ridge cards, forest rows, sand clearing with torn path edges, moss
+           patches, small tufts/flowers/stones. No horizon line drawn — ridge rows overlap.
+LAYOUT     leading line: the forest path. Groups: tree stands (5-7 trees), bush clusters, rock piles, reeds. Hero(s)
+           off-centre. Front blurred grass/leaf cards along the bottom edge.
+MOTION     camera push/pan/dolly; characters breathe, blink, tail sway, paw gesture, mouth speak; walk cycles side-on.
+           No scale-pop, no squash. Cut-paper parts pivot at joints.
+LIFE       3-5 kinds: drifting leaf/seed fluff, butterflies, cloud drift, grass sway, distant birds.
+TYPES      flat printed cards on a shallow stage, layered with small depth offsets; characters are cardstock puppets
+           assembled from parts; plaque is a card with double frame and seal.
+SOUND      MiniMax narration + very soft warm pentatonic bed, 0.12; paper flap/step accents sparse.
+BANNED     gloss, grey shadows, flat vector fills, sticker halos (cream edge kept thin and uneven), horizon line,
+           zoom bumps, text other than subtitles/title, modern UI.
+QA         title frame, tiger-catch frame, fox bluff frame, procession frame, flee frame, end card; measure fibre,
+           edge, shadow tint, palette, caption legibility.

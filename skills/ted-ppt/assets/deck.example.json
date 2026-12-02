@@ -1,0 +1,106 @@
+{
+  "style": "ted",
+  "title": "示例主题",
+  "slides": [
+    {
+      "layout": "cover",
+      "kicker": "TED / 2026",
+      "title": "一个值得被记住的\n核心观点",
+      "subtitle": "用一句话说清这场演讲要留下的东西。",
+      "brand": "TEDx · YOUR STAGE",
+      "footer": "01"
+    },
+    {
+      "layout": "statement",
+      "kicker": "一个判断",
+      "title": "先给判断，再给证据。",
+      "body": "让观众在第一眼就知道这场演讲站在哪里。",
+      "brand": "THE BIG IDEA"
+    },
+    {
+      "layout": "title_content",
+      "kicker": "现状",
+      "step": "02",
+      "title": "我们正在面对什么",
+      "body": [
+        "第一，用具体案例说明问题。",
+        "第二，指出旧方法的局限。",
+        "第三，留下一个必须回答的问题。"
+      ],
+      "footer": "TED / YOUR TOPIC"
+    },
+    {
+      "layout": "two_column",
+      "kicker": "两条路径",
+      "step": "03",
+      "title": "旧办法 vs 新视角",
+      "left": {
+        "number": "01",
+        "title": "旧办法",
+        "body": ["习以为常的做法。", "短期有效，长期失效。"]
+      },
+      "right": {
+        "number": "02",
+        "title": "新视角",
+        "body": ["换一个角度看问题。", "慢，但更接近本质。"]
+      },
+      "footer": "TED / YOUR TOPIC"
+    },
+    {
+      "layout": "three_row",
+      "kicker": "方法",
+      "step": "04",
+      "title": "三个可执行的动作",
+      "items": [
+        {"title": "先给结构", "body": "让对方知道该把注意力放在哪里。"},
+        {"title": "再给证据", "body": "一个数字、一个对比、一个具体场景。"},
+        {"title": "最后给动作", "body": "告诉对方今天能做什么。"}
+      ],
+      "footer": "TED / YOUR TOPIC"
+    },
+    {
+      "layout": "stats",
+      "kicker": "数据",
+      "step": "05",
+      "title": "三个关键数字",
+      "stats": [
+        {"value": "73%", "label": "关键指标", "note": "说明这个数字的来源。"},
+        {"value": "3.2×", "label": "变化幅度", "note": "对比前后差异。"},
+        {"value": "12s", "label": "注意力窗口", "note": "决定是否继续听。"}
+      ],
+      "footer": "SOURCE: YOUR SOURCE / 2026"
+    },
+    {
+      "layout": "quote",
+      "kicker": "一句话",
+      "step": "06",
+      "quote": "把复杂的事讲简单，是一种能力。",
+      "attribution": "— 你的演讲",
+      "footer": "TED / YOUR TOPIC"
+    },
+    {
+      "layout": "image_center",
+      "kicker": "场景",
+      "step": "07",
+      "title": "把观点放进一个具体画面",
+      "caption": "把图片路径填进 image 字段，图片会保持比例裁切。",
+      "footer": "TED / YOUR TOPIC"
+    },
+    {
+      "layout": "image_full",
+      "kicker": "转折",
+      "step": "08",
+      "title": "从“更多”转向“更清楚”",
+      "caption": "全出血图片 + 底部说明带，适合情绪最强的一页。",
+      "footer": "TED / YOUR TOPIC"
+    },
+    {
+      "layout": "ending",
+      "kicker": "结束",
+      "title": "让最后一句话\n留在观众心里。",
+      "subtitle": "回扣开场，给出一个可带走的行动。",
+      "brand": "TEDx · YOUR STAGE",
+      "footer": "10 / 10"
+    }
+  ]
+}

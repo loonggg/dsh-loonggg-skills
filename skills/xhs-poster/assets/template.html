@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>{{文档标题}}</title>
+<meta name="author" content="{{作者}}">
+<meta name="description" content="{{摘要}}">
+<meta name="keywords" content="{{关键词}}">
+<meta name="generator" content="xhs-poster">
+<style>
+  /* 字体：{{FONT_W04}} / {{FONT_W05}} 槽位由 scripts/build.py 在渲染时自动注入
+     本机仓耳今楷 TTF 的绝对路径（插件不打包字体；kami 目录 > 系统字体目录）。
+     找不到字体时 build.py 会移除这两个 @font-face，走系统宋体回退链。 */
+  @font-face {
+    font-family: "TsangerJinKai02";
+    src: url("{{FONT_W04}}") format("truetype");
+    font-weight: 400;
+    font-style: normal;
+  }
+  @font-face {
+    font-family: "TsangerJinKai02";
+    src: url("{{FONT_W05}}") format("truetype");
+    font-weight: 500;
+    font-style: normal;
+  }
+
+  @page {
+    size: 1080px 1440px;
+    margin: 68px 76px 92px 76px;
+    background: #f5f4ed;
+
+    @top-right {
+      content: string(section-title);
+      font-family: "TsangerJinKai02", "Source Han Serif SC", "Noto Serif CJK SC", "Songti SC", Georgia, serif;
+      font-size: 18px;
+      color: #6b6a64;
+    }
+
+    @bottom-center {
+      content: counter(page) " / " counter(pages);
+      font-family: "TsangerJinKai02", "Source Han Serif SC", "Noto Serif CJK SC", "Songti SC", Georgia, serif;
+      font-size: 20px;
+      color: #6b6a64;
+    }
+  }
+
+  @page:first {
+    @top-right { content: ""; }
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --parchment: #f5f4ed;
+    --ivory:     #faf9f5;
+    --near-black:#141413;
+    --dark-warm: #3d3d3a;
+    --olive:     #504e49;
+    --stone:     #6b6a64;
+    --brand:     #1B365D;
+    --border:    #e8e6dc;
+    --serif: "TsangerJinKai02", "Source Han Serif SC", "Source Han Serif CN", "Noto Serif CJK SC", "Noto Serif SC", "Songti SC", "STSong", "SimSun", Georgia, serif;
+    --sans: var(--serif);
+  }
+
+  html, body { background: var(--parchment); }
+
+  body {
+    color: var(--near-black);
+    font-family: var(--serif);
+    font-size: 40px;
+    line-height: 1.62;
+    letter-spacing: 0.4px;
+    widows: 3;
+    orphans: 3;
+  }
+
+  /* ========== 首页标题区 ========== */
+  .head-block { margin-bottom: 56px; }
+  .head-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    font-family: var(--sans);
+    font-size: 20px;
+    color: var(--brand);
+    letter-spacing: 6px;
+    font-weight: 500;
+    margin-bottom: 30px;
+  }
+  .head-eyebrow::before {
+    content: "";
+    width: 18px;
+    height: 3px;
+    border-radius: 1.5px;
+    background: var(--brand);
+    flex-shrink: 0;
+  }
+  .head-title {
+    font-size: 68px;
+    font-weight: 500;
+    color: var(--near-black);
+    line-height: 1.22;
+    letter-spacing: 1px;
+    margin-bottom: 24px;
+  }
+  .head-lead {
+    font-size: 42px;
+    line-height: 1.62;
+    color: var(--dark-warm);
+  }
+
+  /* ========== 章节流式排版 ========== */
+  /* 页眉数据源：只挂 h2。绝对不要挂到 section——那会把整章正文灌进每页页眉（真实翻车案例） */
+  h2 { string-set: section-title content(); }
+
+  .sec { margin-top: 64px; }
+  .sec:first-of-type { margin-top: 0; }
+  .chapter-num {
+    font-family: var(--sans);
+    font-size: 24px;
+    color: var(--brand);
+    letter-spacing: 4px;
+    margin-bottom: 12px;
+  }
+  h2 {
+    font-size: 52px;
+    font-weight: 500;
+    line-height: 1.28;
+    margin: 0 0 28px 0;
+    color: var(--near-black);
+    border-left: 5px solid var(--brand);
+    border-radius: 3px;
+    padding-left: 22px;
+    break-after: avoid;
+  }
+
+  p {
+    margin: 0 0 30px 0;
+    line-height: 1.62;
+    color: var(--near-black);
+    text-align: justify;
+    widows: 2;
+    orphans: 2;
+  }
+  p:last-child { margin-bottom: 0; }
+
+  strong { font-weight: 500; color: var(--dark-warm); }
+
+  blockquote, .quote {
+    border-left: 2pt solid var(--brand);
+    margin: 12pt 0;
+    padding: 4pt 0 4pt 16pt;
+    color: var(--olive);
+    line-height: 1.55;
+    break-inside: avoid;
+  }
+
+  /* ========== 来源注脚 ========== */
+  .src-note {
+    margin-top: 72px;
+    padding-top: 28px;
+    border-top: 1px solid var(--border);
+    font-size: 26px;
+    line-height: 1.6;
+    color: var(--stone);
+    break-before: avoid;
+  }
+  .src-note a { color: var(--brand); text-decoration: none; }
+
+  /* ========== 插图（图文混排模式才用；纯文字版可整块删掉） ==========
+     规则见 references/design.md「插图规范」。要点：
+     - 图一律块级居中，不浮动、不环绕（WeasyPrint 里 float 不可靠）
+     - 图宽三档：满栏 100% / 成对 86% / 竖长图按高度反推（media.py 会给建议值）
+     - figure 是「原子块」，塞不进就整块跳到下一页，留白落在上一页底部 → 用 build.py 的留白报告调宽 */
+  figure {
+    margin: 30px 0 34px 0;
+    break-inside: avoid;
+  }
+  figure img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 1px solid #e3e0d3;
+    border-radius: 4px;
+    background: var(--ivory);
+  }
+</style>
+</head>
+<body>
+
+<div class="head-block">
+  <div class="head-eyebrow">{{眉标 · 2-6 字}}</div>
+  <div class="head-title">{{文档主标题}}</div>
+  <p class="head-lead">{{导语段（原文第一段，逐字保留）}}</p>
+</div>
+
+<!-- 章节模板：每个章节一个 section；编号连续；禁止加 break-before: page -->
+<!--
+<section class="sec">
+  <div class="chapter-num">01</div>
+  <h2>{{章节标题（原文逐字）}}</h2>
+  <p>{{段落（原文逐字）}}</p>
+  <p>{{……}}</p>
+</section>
+-->
+
+{{章节内容}}
+
+<!-- 插图模板（图文混排才用；纯文字版删掉）：
+     满栏图：<figure><img src="assets/01.png" alt=""></figure>
+     成对图（同组必须同宽，居中）：<figure style="width:86%; margin-left:auto; margin-right:auto;"><img src="assets/02.png" alt=""></figure>
+     alt 留空即可——原文的 markdown 图片语法（![image.png](...)）是资源引用，不是正文，不要排进去
+     不要给图配图注；原文有图注就逐字保留原话 -->
+
+<!-- 文末来源（有则保留） -->
+<!--
+<div class="src-note">原文地址：<a href="{{url}}">{{url}}</a></div>
+-->
+
+</body>
+</html>

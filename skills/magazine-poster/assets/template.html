@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{PAGE_TITLE}}</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;700;900&family=Inter:wght@300;400;600&display=swap');
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { overflow-x: hidden; }
+
+    body {
+      font-family: 'Noto Serif SC', serif;
+      background: linear-gradient(135deg, #f9f6f0 0%, #f3ede1 100%);
+      color: #2c2419;
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    /* 固定宽度，高度随内容增长；字号保持不变 */
+    .magazine-container {
+      width: 1400px;
+      min-height: 1800px;
+      margin: 0 auto;
+      padding: 46px 64px 92px;
+      display: flex;
+      flex-direction: column;
+      background: #fbf8f2;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+      position: relative;
+    }
+
+    .magazine-container > * { flex-shrink: 0; }
+
+    .header { text-align: center; margin-bottom: 24px; position: relative; flex: none; }
+
+    .main-title {
+      font-size: 88px;
+      font-weight: 900;
+      color: #1a1611;
+      margin-bottom: 12px;
+      letter-spacing: -2px;
+      line-height: 1.08;
+      text-shadow: 2px 2px 0 rgba(255, 165, 0, 0.3);
+    }
+
+    .subtitle {
+      font-family: 'Inter', sans-serif;
+      font-size: 16px;
+      color: #8b7355;
+      text-transform: uppercase;
+      letter-spacing: 3px;
+      font-weight: 300;
+    }
+
+    .quote-mark {
+      position: absolute;
+      font-size: 190px;
+      color: rgba(255, 165, 0, 0.15);
+      top: -80px;
+      left: -30px;
+      font-family: serif;
+      line-height: 1;
+      pointer-events: none;
+    }
+
+    .content-grid {
+      display: grid;
+      grid-template-columns: 1fr 2fr;
+      gap: 30px;
+      margin-bottom: 22px;
+      align-items: stretch;
+    }
+
+    .observation-box {
+      background: linear-gradient(135deg, rgba(255, 165, 0, 0.1) 0%, rgba(255, 140, 0, 0.05) 100%);
+      padding: 20px;
+      border-left: 6px solid #ff8c00;
+      border-radius: 0 10px 10px 0;
+    }
+
+    .observation-title {
+      font-size: 26px;
+      font-weight: 700;
+      color: #d2691e;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      line-height: 1.2;
+    }
+
+    .observation-box p { font-size: 26px; line-height: 1.6; }
+
+    .main-content { font-size: 30px; line-height: 1.6; }
+    .main-content p { margin-bottom: 12px; }
+    .main-content p:last-child { margin-bottom: 0; }
+
+    .highlight-section {
+      background: linear-gradient(135deg, rgba(70, 130, 180, 0.1) 0%, rgba(100, 149, 237, 0.05) 100%);
+      padding: 16px 20px;
+      margin: 14px 0;
+      border-radius: 10px;
+      border-left: 4px solid #4682b4;
+      font-size: 24px;
+      line-height: 1.55;
+    }
+
+    .three-column-cards {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin: 18px 0;
+    }
+
+    .card {
+      min-width: 0;
+      background: white;
+      padding: 16px 14px;
+      border-radius: 10px;
+      text-align: center;
+      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+      border-top: 4px solid #c85f1e;
+    }
+
+    .card-number {
+      font-size: 54px;
+      font-weight: 900;
+      color: #c85f1e;
+      margin-bottom: 6px;
+      line-height: 1;
+      opacity: 0.85;
+    }
+
+    .card-title { font-size: 28px; font-weight: 700; margin-bottom: 6px; color: #333; line-height: 1.25; }
+    .card-desc { font-size: 22px; color: #666; line-height: 1.5; }
+
+    .stats-section {
+      display: flex;
+      justify-content: space-between;
+      margin: 16px 0;
+      background: white;
+      padding: 18px 24px;
+      border-radius: 15px;
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.06);
+    }
+
+    .stat-item { text-align: center; flex: 1; min-width: 0; }
+    .stat-number { font-size: 52px; font-weight: 900; color: #c85f1e; display: block; line-height: 1.1; }
+    .stat-label {
+      font-family: 'Inter', sans-serif;
+      font-size: 17px;
+      color: #7f8c8d;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .special-highlight {
+      background: rgba(200, 95, 30, 0.06);
+      padding: 16px 18px;
+      border-radius: 10px;
+      margin: 14px 0;
+      border: 1px dashed rgba(200, 95, 30, 0.55);
+      font-size: 24px;
+      line-height: 1.55;
+    }
+
+    .conclusion {
+      background: #231d15;
+      color: white;
+      padding: 22px 26px;
+      border-radius: 15px;
+      margin-top: 16px;
+      text-align: center;
+    }
+
+    .conclusion-text { font-size: 32px; font-weight: 700; margin-bottom: 8px; line-height: 1.35; }
+    .conclusion-subtitle { font-family: 'Inter', sans-serif; font-size: 23px; opacity: 0.8; line-height: 1.4; }
+
+    .icon { margin-right: 8px; }
+    .decorative-line { height: 2px; background: linear-gradient(90deg, transparent 0%, #ddd 50%, transparent 100%); margin: 16px 0; }
+    strong { color: #d2691e; font-weight: 700; }
+
+    .poster-footer {
+      position: absolute;
+      left: 64px;
+      right: 64px;
+      bottom: 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+      padding-top: 12px;
+      border-top: 1px solid #ded3c2;
+      font-family: 'Inter', sans-serif;
+      font-size: 12px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: #8b7355;
+    }
+
+    .pattern-bg {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 300px;
+      height: 300px;
+      background: radial-gradient(circle, rgba(255, 165, 0, 0.05) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .two-column-equal { display: grid; grid-template-columns: 1fr 1fr; min-width: 0; gap: 28px; margin: 22px 0; }
+    .four-column-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 20px 0; }
+    .full-width-content { margin: 20px 0; padding: 18px; background: rgba(255, 255, 255, 0.5); border-radius: 10px; }
+
+    .section-head {
+      display: flex;
+      align-items: baseline;
+      gap: 14px;
+      margin: 26px 0 14px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #ded3c2;
+      flex: none;
+    }
+    .section-index {
+      font-family: 'Inter', sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      color: #c85f1e;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .section-title { font-size: 42px; font-weight: 900; line-height: 1.2; color: #1a1611; letter-spacing: -0.5px; }
+    .section-note {
+      margin-left: auto;
+      font-family: 'Inter', sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      color: #a08a70;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .section-body { font-size: 30px; line-height: 1.62; color: #2c2419; margin-bottom: 12px; }
+    .section-body p { margin-bottom: 10px; }
+    .two-column-body { column-count: 2; column-gap: 44px; }
+    .two-column-body p { break-inside: avoid; }
+
+    .quote-section {
+      font-size: 30px;
+      font-style: italic;
+      text-align: center;
+      padding: 24px;
+      margin: 20px 0;
+      background: linear-gradient(135deg, rgba(52, 73, 94, 0.1) 0%, rgba(44, 62, 80, 0.05) 100%);
+      border-radius: 15px;
+      position: relative;
+    }
+
+    .timeline { position: relative; padding: 16px 0; margin: 20px 0; }
+    .timeline::before {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: #ddd;
+      transform: translateX(-50%);
+    }
+    .timeline-item { margin: 14px 0; position: relative; font-size: 25px; }
+    .timeline-item:nth-child(odd) { text-align: right; padding-right: 58%; }
+    .timeline-item:nth-child(even) { text-align: left; padding-left: 58%; }
+    .timeline-item::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      width: 12px;
+      height: 12px;
+      background: #ff6b6b;
+      border-radius: 50%;
+      transform: translateY(-50%);
+    }
+    .timeline-item:nth-child(odd)::after { right: calc(42% - 6px); }
+    .timeline-item:nth-child(even)::after { left: calc(42% - 6px); }
+  </style>
+</head>
+<body>
+  <div class="magazine-container">
+    <div class="pattern-bg"></div>
+
+    <div class="header">
+      <h1 class="main-title">{{MAIN_TITLE}}</h1>
+      <p class="subtitle">{{SUBTITLE}}</p>
+    </div>
+
+    <div class="content-grid">
+      <div class="observation-box">
+        <h2 class="observation-title">
+          <i class="fas fa-lightbulb icon"></i>
+          {{SIDEBAR_TITLE}}
+        </h2>
+        <p>{{SIDEBAR_CONTENT}}</p>
+      </div>
+
+      <div class="main-content">
+        <p>{{INTRO_PARAGRAPH}}</p>
+        <div class="highlight-section">
+          <strong>{{HIGHLIGHT_LABEL}}：</strong>{{HIGHLIGHT_CONTENT}}
+        </div>
+      </div>
+    </div>
+
+    <div class="three-column-cards">
+      <div class="card">
+        <div class="card-number">{{CARD1_NUMBER}}</div>
+        <div class="card-title">{{CARD1_TITLE}}</div>
+        <div class="card-desc">{{CARD1_DESC}}</div>
+      </div>
+      <div class="card">
+        <div class="card-number">{{CARD2_NUMBER}}</div>
+        <div class="card-title">{{CARD2_TITLE}}</div>
+        <div class="card-desc">{{CARD2_DESC}}</div>
+      </div>
+      <div class="card">
+        <div class="card-number">{{CARD3_NUMBER}}</div>
+        <div class="card-title">{{CARD3_TITLE}}</div>
+        <div class="card-desc">{{CARD3_DESC}}</div>
+      </div>
+    </div>
+
+    <div class="stats-section">
+      <div class="stat-item">
+        <span class="stat-number">{{STAT1_NUMBER}}</span>
+        <span class="stat-label">{{STAT1_LABEL}}</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-number">{{STAT2_NUMBER}}</span>
+        <span class="stat-label">{{STAT2_LABEL}}</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-number">{{STAT3_NUMBER}}</span>
+        <span class="stat-label">{{STAT3_LABEL}}</span>
+      </div>
+    </div>
+
+    <div class="main-content">
+      <p>{{MAIN_PARAGRAPH_1}}</p>
+      <p>{{MAIN_PARAGRAPH_2}}</p>
+      <div class="special-highlight">
+        <p><i class="fas fa-star icon"></i><strong>{{SPECIAL_HIGHLIGHT_TITLE}}：</strong>{{SPECIAL_HIGHLIGHT_CONTENT}}</p>
+      </div>
+      <div class="decorative-line"></div>
+      <p>{{MAIN_PARAGRAPH_3}}</p>
+      <p>{{MAIN_PARAGRAPH_4}}</p>
+    </div>
+
+    <div class="conclusion">
+      <div class="conclusion-text">
+        <i class="fas fa-quote-left icon"></i>
+        {{CONCLUSION_TEXT}}
+      </div>
+      <div class="conclusion-subtitle">{{CONCLUSION_SUBTITLE}}</div>
+    </div>
+
+    <div class="poster-footer">
+      <span>{{FOOTER_LEFT}}</span>
+      <span>{{FOOTER_RIGHT}}</span>
+    </div>
+
+    <!-- 可选版式（按需替换以上区块，不要全部堆上）：
+         双栏等宽 .two-column-equal；四栏卡片 .four-column-cards；
+         引用 .quote-section；全宽 .full-width-content；时间轴 .timeline。
+         高亮色每次只用一种，渐变只用同色透明度；图标用 Font Awesome，不用 emoji。 -->
+  </div>
+</body>
+</html>

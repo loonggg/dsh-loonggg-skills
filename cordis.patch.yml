@@ -1,0 +1,21 @@
+# DeepSeek Harness (DSH) bundle patch for dsh-loonggg-skills.
+#
+# package.json points `dsh.bundle.patch` here. The first row mounts a dedicated
+# @deepseek-ai/dsh-skill-filesystem provider whose only root is this package's
+# bundled `skills/` directory, so all six upstream skills appear in the session
+# catalog without touching the user's own skill roots. The second row loads the
+# Host half; package.json's `dsh.client` then attaches the browser half, which
+# owns the sidebar entry and its panel.
+#
+# `bundledSkillDir` is resolved from the installed npm identity, anchored at the
+# DSH profile (the loader's `baseUrl`), so it works from any cwd and from a
+# linked install.
+- insert:
+    - id: loonggg-skills-skill
+      name: '@deepseek-ai/dsh-skill-filesystem'
+      config:
+        providerName: loonggg-skills
+        includeDefaultRoots: false
+        bundledSkillDir: !!js process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('dsh-loonggg-skills/package.json')), 'skills')
+    - id: loonggg-skills-ui
+      name: 'dsh-loonggg-skills'

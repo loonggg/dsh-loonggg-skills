@@ -1,0 +1,9 @@
+{
+  "name": "redpage-skill",
+  "version": "1.0.0",
+  "private": true,
+  "description": "横向页图 skill 的截图依赖（Playwright）",
+  "dependencies": {
+    "playwright": "^1.40.0"
+  }
+}

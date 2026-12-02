@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>孙悟空拜师学艺 · 立体故事书</title>
+<link rel="icon" href="data:,">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #cfcbb4; font-family: "Wawati SC", "Yuanti SC", "Kaiti SC", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif; }
+  canvas { display: block; width: 100%; height: 100%; pointer-events: none; }
+  .tab { position: fixed; bottom: 4.5%; padding: 0.55em 1.3em 0.5em; font-size: 20px; line-height: 1; color: #3a2616; background: #f9f2e1;
+         border: 1.5px solid #3a2616; border-radius: 6px 6px 0 0; box-shadow: 0 2px 0 #3a2616, 0 6px 14px rgba(58, 38, 22, 0.25); cursor: pointer; user-select: none; }
+  .tab:hover { background: #fff8e8; } .tab:active { transform: translateY(2px); box-shadow: 0 0 0 #3a2616, 0 3px 8px rgba(58, 38, 22, 0.25); }
+  #prev { left: 4%; } #next { right: 4%; }
+  .tab, #folio, #hint { z-index: 2; }   /* above the harness's canvas, which is appended after them */
+  .capture .tab, .capture #folio, .capture #hint, .capture #voice, .capture #listen { display: none; }
+  /* the narration: a tab hanging from the top edge to switch it on or off (once audio/manifest.json exists), and the
+     invitation to start it (a browser lets audio play only after a click); it goes away at the first click */
+  #voice { top: 4%; right: 4%; bottom: auto; border-radius: 0 0 6px 6px; box-shadow: 0 -2px 0 #3a2616, 0 -6px 14px rgba(58, 38, 22, 0.25); display: none; }
+  #listen { left: 50%; bottom: 9%; transform: translateX(-50%); font-size: 24px; padding: 0.8em 1.8em 0.7em; display: none; }
+  #listen:active { transform: translate(-50%, 2px); }
+  body.voiced #voice, body.voiced #listen { display: block; }
+  body.armed #listen { opacity: 0; pointer-events: none; transition: opacity 0.4s; }
+  body.voiced.capture #voice, body.voiced.capture #listen { display: none; }   /* a capture has no tabs at all */
+  /* the film's first and last shots: the book's title over the opening, 完 over the end (scene.js fades them on the harness
+     clock; ?still shows neither). The end card's tab reads the book again. */
+  .card { position: fixed; inset: 0; display: grid; place-items: center; z-index: 3; pointer-events: none; opacity: 0; }
+  .card .label { background: #f9f2e1; border: 1.5px solid #3a2616; border-radius: 10px; box-shadow: 0 4px 0 #3a2616, 0 16px 30px rgba(58, 38, 22, 0.35); padding: 0.9em 2.2em 0.8em; text-align: center; }
+  .card .t { font-size: 54px; line-height: 1.1; color: #b5432c; letter-spacing: 0.12em; }
+  .card .s { font-size: 26px; color: #3a2616; margin-top: 0.25em; letter-spacing: 0.3em; }
+  .card .u { font-size: 16px; color: #7a6248; letter-spacing: 0.4em; margin-top: 0.7em; }
+  #end .tab { position: static; bottom: auto; margin-top: 0.9em; font-size: 18px; }
+  .still .card { display: none; }
+  #folio { position: fixed; bottom: 3%; left: 50%; transform: translateX(-50%); font-size: 15px; letter-spacing: 0.12em; color: #5a4632; opacity: 0.85; pointer-events: none; }
+  #hint { position: fixed; top: 3.2%; left: 50%; transform: translateX(-50%); font-size: 14px; letter-spacing: 0.08em; color: #5a4632; opacity: 0.9; pointer-events: none; text-shadow: 0 1px 0 #fff6e4; }
+</style>
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.js", "papercraft/": "./" } }</script>
+</head>
+<body>
+<div id="hint">← → 翻页</div>
+<button class="tab" id="prev">◀ 上一页</button>
+<button class="tab" id="next">下一页 ▶</button>
+<button class="tab" id="voice">旁白：开</button>
+<button class="tab" id="listen">▶ 点一下，听故事</button>
+<div id="folio"></div>
+<div class="card" id="title"><div class="label"><div class="t" id="title-t"></div><div class="s" id="title-s"></div><div class="u">立体故事书</div></div></div>
+<div class="card" id="end"><div class="label"><div class="t">完</div><button class="tab" id="again">再读一遍</button></div></div>
+<!-- 《孙悟空拜师学艺》: a pop-up book for 3-6 year olds, read aloud (audio/manifest.json from narrate.mjs). Open over http
+     (e.g. python3 -m http.server) and open /. The voice starts at the first click and turns the page when it has read it.
+     ?page=N open at spread N · ?mood=golden|night force a light · ?mute no narration · ?turn turn the pages by themselves
+     ?test ?diag=key ?capture ?size=1080x1920 (the papercraft harness's own flags) -->
+<script type="module" src="./scene.js"></script>
+</body>
+</html>

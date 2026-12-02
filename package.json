@@ -1,0 +1,54 @@
+{
+  "name": "dsh-loonggg-skills",
+  "version": "2.24.0",
+  "type": "module",
+  "description": "loonggg/skills 合集：把 15 个开源技能打包成一个 DSH 插件，并在侧边栏提供「创作工坊」面板与分页成果页。",
+  "icon": "./icon.svg",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "skills",
+    "tools",
+    "README.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true
+    }
+  },
+  "keywords": [
+    "dsh",
+    "plugin",
+    "skill",
+    "skills",
+    "ppt",
+    "pptx",
+    "info-card",
+    "loonggg",
+    "dsh-plugin",
+    "dsh-bundle",
+    "deepseek-harness"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/loonggg/dsh-loonggg-skills.git"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/loonggg/dsh-loonggg-skills#readme"
+}

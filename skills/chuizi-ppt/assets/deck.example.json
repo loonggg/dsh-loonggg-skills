@@ -1,0 +1,13 @@
+{
+  "style": "chuizi",
+  "title": "把一件小事做到极致",
+  "slides": [
+    {"layout":"cover","kicker":"SMARTISAN / 2026","title":"把一件小事\n做到极致","subtitle":"一场发布会，只讲一个相信的东西。","brand":"SMARTISAN · 2026","footer":"01"},
+    {"layout":"statement","kicker":"一个判断","title":"少，不是简单。\n是克制。","body":"删掉所有可有可无，只留下真正重要的。","brand":"LESS, BUT BETTER"},
+    {"layout":"two_column","kicker":"取舍","step":"02","title":"做多 vs 做少","left":{"number":"01","title":"做多","body":["更多功能，更多参数。","看起来更强，用起来更累。"]},"right":{"number":"02","title":"做少","body":["少一个按钮，多一分确定。","把复杂留给自己。"]},"footer":"SMARTISAN / 2026"},
+    {"layout":"three_row","kicker":"细节","step":"03","title":"三个偏执的细节","items":[{"title":"手感","body":"每一个倒角都经过反复打磨。"},{"title":"克制","body":"不需要的，一概不添加。"},{"title":"耐用","body":"时间会替产品说话。"}],"footer":"SMARTISAN / 2026"},
+    {"layout":"stats","kicker":"参数","step":"04","title":"一页只讲三个数字","stats":[{"value":"1.88mm","label":"边框","note":"比上一代更窄。"},{"value":"7.2h","label":"续航","note":"真实使用场景。"},{"value":"0","label":"多余装饰","note":"能删就删。"}],"footer":"SMARTISAN / 2026"},
+    {"layout":"image_full","kicker":"产品","step":"05","title":"产品就是主角","caption":"把产品图放进 image 字段，保留全出血构图。"},
+    {"layout":"ending","kicker":"结束","title":"偏执，\n但值得。","subtitle":"把这句话留给观众。","brand":"SMARTISAN · 2026","footer":"07 / 07"}
+  ]
+}

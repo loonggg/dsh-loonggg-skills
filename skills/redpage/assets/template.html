@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@700;900&family=Noto+Sans+SC:wght@400;500;700;900&family=DM+Sans:wght@400;500;700&display=swap');
+
+  :root {
+    --bg: #F5F1E8;
+    --ink: #1a1a1a;
+    --ink-mid: #555;
+    --ink-light: #999;
+    --white: #FFFFFF;
+    --accent: #C0392B;
+    --tone: #E5DFD2;
+    --serif: 'Noto Serif SC', Georgia, serif;
+    --sans: 'Noto Sans SC', 'PingFang SC', system-ui, sans-serif;
+    --sans-latin: 'DM Sans', 'Noto Sans SC', sans-serif;
+    --mono: 'SF Mono', 'Menlo', monospace;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    width: 1920px;
+    height: 1080px;
+    background: var(--bg);
+    overflow: hidden;
+  }
+
+  .page {
+    width: 1920px;
+    height: 1080px;
+    background: var(--bg);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* 页眉：大写字距灰字 + 通栏发丝线 */
+  .masthead {
+    height: 52px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 84px;
+    border-bottom: 1px solid var(--ink-mid);
+    font: 500 13px/1 var(--sans-latin);
+    letter-spacing: 0.32em;
+    color: var(--ink-light);
+    position: relative;
+    z-index: 1;
+  }
+
+  /* 内容区：主叙事 + 数据栏在此展开 */
+  .content {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+    z-index: 1;
+  }
+
+  .page > .grain {
+    position: absolute;
+    inset: 0;
+    filter: url(#inkgrain);
+    opacity: 0.025;
+    pointer-events: none;
+    z-index: 100;
+  }
+
+  /* 页脚：通栏发丝线 + 来源左 + 署名右 */
+  .colophon {
+    height: 50px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 84px;
+    border-top: 1px solid var(--ink-mid);
+    font: 400 12px/1 var(--sans);
+    color: var(--ink-light);
+    position: relative;
+    z-index: 1;
+  }
+
+  {{CUSTOM_CSS}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <filter id="inkgrain">
+    <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="4" stitchTiles="stitch"/>
+    <feColorMatrix type="saturate" values="0"/>
+  </filter>
+  <filter id="roughen">
+    <feTurbulence type="turbulence" baseFrequency="0.04" numOctaves="4" result="noise"/>
+    <feDisplacementMap in="SourceGraphic" in2="noise" scale="2" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</svg>
+<div class="page">
+  <div class="grain"></div>
+  <div class="masthead">
+    <span>REDPAGE</span>
+    <span>{{MASTHEAD_RIGHT}}</span>
+  </div>
+  <div class="content">
+    {{CONTENT_HTML}}
+  </div>
+  <div class="colophon">
+    <span>{{SOURCE_LINE_TEXT}}</span>
+    <span>非著名程序员</span>
+  </div>
+</div>
+</body>
+</html>
