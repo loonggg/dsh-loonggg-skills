@@ -1,0 +1,36 @@
+{
+  "format": 1,
+  "title": {
+    "zh": "loonggg 创作工坊",
+    "en": "loonggg Creation Workshop"
+  },
+  "plugins": [
+    {
+      "name": "dsh-loonggg-skills",
+      "title": {
+        "zh": "创作工坊",
+        "en": "Creation Workshop"
+      },
+      "description": {
+        "zh": "15 个创作技能、任务面板、灵感风暴与成果库，装进 DSH 侧边栏。",
+        "en": "15 creation workflows, a task board, brainstorm studio and results gallery in the DSH sidebar."
+      },
+      "author": "loonggg",
+      "homepage": "https://github.com/loonggg/dsh-loonggg-skills#readme",
+      "repository": {
+        "url": "https://github.com/loonggg/dsh-loonggg-skills"
+      },
+      "versions": [
+        {
+          "version": "2.24.0",
+          "publishTimestamp": 1796195604,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/loonggg/dsh-loonggg-skills",
+            "commit": "6322aca7f77c06c70f459d146a61c173c4a24ef3"
+          }
+        }
+      ]
+    }
+  ]
+}
