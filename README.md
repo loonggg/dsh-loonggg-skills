@@ -11,29 +11,49 @@
 
 这个包是标准的 DSH bundle，也是一个 npm 包。安装后侧边栏出现「创作工坊」，并注册 15 个技能。
 
-### 方式一：从 GitHub Release 安装（推荐，公开）
+### 方式一：在 DSH 里直接装（推荐，不碰终端）
 
-```bash
-dsh plugin --profile desktop add \
-  "https://github.com/loonggg/dsh-loonggg-skills/releases/download/v2.24.1/dsh-loonggg-skills-2.24.1.tgz"
+1. 打开 DSH 的「插件」页，点「添加插件」。
+2. 安装地址填：
+
+```text
+https://github.com/loonggg/dsh-loonggg-skills
 ```
 
-装完重启 DSH，在「插件」页启用「创作工坊」。
+3. 安装完成后，在插件列表启用「创作工坊」，刷新或重启 DSH。
 
-### 方式二：从目录安装
+当前 DSH 版本的「添加插件」若只接受包名，用下面的 CLI 方式。
+
+### 方式二：CLI 最短命令
+
+```bash
+dsh plugin --profile desktop add github:loonggg/dsh-loonggg-skills
+```
+
+`--profile desktop` 是 DSH 的全局参数，不能省；Web 版把 `desktop` 换成自己的 profile 名。
+
+### 方式三：从本地目录安装（离线 / 内网）
 
 1. 解压 `dsh-loonggg-skills-2.24.1.tgz`，得到 `package/` 目录。
 2. 打开 DSH 的「插件」页，点「添加插件」，选择这个目录。
 3. 在插件列表里启用「创作工坊」，刷新或重启 DSH。
 
-### 方式三：用 CLI 安装本地包
+也可以直接：
 
 ```bash
 tar -xzf dsh-loonggg-skills-2.24.1.tgz
 dsh plugin --profile desktop add "$PWD/package"
 ```
 
-装好后在「插件」页启用 `dsh-loonggg-skills`。桌面版 profile 通常是 `desktop`，Web 版可能是 `web`，按自己的 profile 名替换。
+### 方式四：插件索引（适合长期跟进版本）
+
+在「插件 → 实验性插件 → Custom plugin indexes」添加：
+
+```text
+https://loonggg.github.io/dsh-loonggg-skills/index.json
+```
+
+之后可以在「发现」里看到「创作工坊」，有新版本时点更新即可。首次仍然要手动加一次索引，所以它不是首次安装的最短路径。
 
 插件本身没有 npm 依赖；技能运行需要的 Playwright、ffmpeg、Python、MiniMax key 等，按对应技能的说明单独安装。
 
