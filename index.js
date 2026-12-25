@@ -216,10 +216,14 @@ function taskStatusFromTodos(todos, lastTurn, deliverables, running) {
   if (running) return 'doing';
   if (blocked) return 'blocked';
   if (inProgress) return 'doing';
-  // Completed is completed: the board no longer has a separate acceptance
-  // gate, so finished sessions (with or without deliverables) land in done.
-  if (list.length > 0 && completed === list.length) return 'done';
-  if (list.length === 0 && lastTurn === 'completed') return 'done';
+  // Finished work that produced deliverables waits for a human accept click;
+  // finished work without deliverables is simply done.
+  if (list.length > 0 && completed === list.length) {
+    return deliverables.length > 0 ? 'review' : 'done';
+  }
+  if (list.length === 0 && lastTurn === 'completed') {
+    return deliverables.length > 0 ? 'review' : 'done';
+  }
   return list.length > 0 ? 'todo' : 'done';
 }
 
@@ -456,7 +460,7 @@ async function scanTasks() {
       warnings.push(`无法读取 ${basename(dirname(fileInfo.file))}：${error && error.message ? error.message : '未知错误'}`);
     }
   }
-  const weight = { blocked: 0, doing: 1, todo: 2, done: 3 };
+  const weight = { blocked: 0, review: 1, doing: 2, todo: 3, done: 4 };
   const feedbackOf = (task) => Number(task.feedbackAt || task.updatedAt || 0);
   tasks.sort((a, b) => (weight[a.status] - weight[b.status]) || (feedbackOf(b) - feedbackOf(a)) || (b.updatedAt - a.updatedAt));
   const value = {

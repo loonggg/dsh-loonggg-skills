@@ -997,6 +997,7 @@ window.__ModuleLoader__.load({
         taskEmpty: '最近会话里还没有可整理的任务',
         taskEmptyHint: '跑几次带 todo 的会话，任务会自动出现。',
         taskAll: '全部',
+        taskReview: '待验收',
         taskBlocked: '阻塞',
         taskDoing: '进行中',
         taskTodo: '待处理',
@@ -1009,6 +1010,7 @@ window.__ModuleLoader__.load({
         taskMoved: '已移到「{status}」',
         taskMoveTo: '移到',
         taskDragHandle: '拖动卡片到其它状态可改状态',
+        taskReviewHint: '点左侧「验收」或拖到已完成',
         taskDetailToggle: '详情',
         taskLoadMore: '再显示 {n} 条',
         taskCollapseList: '收起',
@@ -1018,8 +1020,8 @@ window.__ModuleLoader__.load({
         taskWorkspaceAll: '全部工作区',
         taskDetails: '任务详情',
         taskGoal: '目标',
-        taskAcceptance: '任务详情',
-        taskAcceptanceHint: '步骤、交付物与阻塞状态一览。',
+        taskAcceptance: '验收条件',
+        taskAcceptanceHint: '确认步骤完成、交付物可用、阻塞已解除，再验收。',
         taskMainDeliverable: '主交付物',
         taskSourceSession: '来源会话',
         taskClickHint: '点击任务回到来源会话',
@@ -1067,7 +1069,7 @@ window.__ModuleLoader__.load({
 
         taskContinue: '续做',
         taskChat: '快聊',
-        taskAccepted: '已完成',
+        taskAccepted: '已验收',
         taskProgress: '进度',
         taskBlockers: '阻塞',
         taskDeliverables: '交付物',
@@ -1085,7 +1087,7 @@ window.__ModuleLoader__.load({
         taskExpand: '展开整页',
         taskFilterSearch: '搜索任务、步骤或交付物',
         taskFocus: '接下来',
-        taskAcceptedToast: '已移到已完成',
+        taskAcceptedToast: '已验收，移到已完成',
         taskCopySummary: '复制摘要',
         taskCopied: '已复制',
         taskViewAll: '查看全部 {n} 步',
@@ -1254,6 +1256,7 @@ window.__ModuleLoader__.load({
         taskEmpty: 'No tasks found in recent sessions',
         taskEmptyHint: 'Run a few sessions with todos and tasks will appear here.',
         taskAll: 'All',
+        taskReview: 'Review',
         taskBlocked: 'Blocked',
         taskDoing: 'Doing',
         taskTodo: 'To do',
@@ -1266,6 +1269,7 @@ window.__ModuleLoader__.load({
         taskMoved: 'Moved to {status}',
         taskMoveTo: 'Move to',
         taskDragHandle: 'Drag a card to another status to change it',
+        taskReviewHint: 'Click Accept or drag to Done',
         taskDetailToggle: 'Details',
         taskLoadMore: 'Show {n} more',
         taskCollapseList: 'Collapse',
@@ -1275,8 +1279,8 @@ window.__ModuleLoader__.load({
         taskWorkspaceAll: 'All workspaces',
         taskDetails: 'Task detail',
         taskGoal: 'Goal',
-        taskAcceptance: 'Details',
-        taskAcceptanceHint: 'Steps, deliverables and blockers at a glance.',
+        taskAcceptance: 'Acceptance',
+        taskAcceptanceHint: 'Confirm steps, deliverables and no blockers before accepting.',
         taskMainDeliverable: 'Main deliverable',
         taskSourceSession: 'Source session',
         taskClickHint: 'Click a task to open its source session',
@@ -1324,7 +1328,7 @@ window.__ModuleLoader__.load({
 
         taskContinue: 'Continue',
         taskChat: 'Quick chat',
-        taskAccepted: 'Completed',
+        taskAccepted: 'Accepted',
         taskProgress: 'Progress',
         taskBlockers: 'Blockers',
         taskDeliverables: 'Deliverables',
@@ -1342,7 +1346,7 @@ window.__ModuleLoader__.load({
         taskExpand: 'Open full page',
         taskFilterSearch: 'Search tasks, steps or deliverables',
         taskFocus: 'Up next',
-        taskAcceptedToast: 'Moved to Done',
+        taskAcceptedToast: 'Accepted and moved to Done',
         taskCopySummary: 'Copy summary',
         taskCopied: 'Copied',
         taskViewAll: 'View all {n} steps',
@@ -2209,11 +2213,11 @@ window.__ModuleLoader__.load({
       { id: 'todo', label: 'taskTodo' },
       { id: 'doing', label: 'taskDoing' },
       { id: 'blocked', label: 'taskBlocked' },
+      { id: 'review', label: 'taskReview' },
       { id: 'done', label: 'taskDone' },
     ];
 
     function normalizeTaskStatus(status) {
-      if (status === 'review') return 'done';
       return TASK_COLUMNS.some((column) => column.id === status) ? status : 'todo';
     }
 
@@ -2385,7 +2389,7 @@ window.__ModuleLoader__.load({
     }
 
     function taskCounts(tasks) {
-      const counts = { todo: 0, doing: 0, blocked: 0, done: 0 };
+      const counts = { todo: 0, doing: 0, blocked: 0, review: 0, done: 0 };
       for (const task of tasks) counts[task.status] = (counts[task.status] || 0) + 1;
       return counts;
     }
@@ -2544,7 +2548,7 @@ window.__ModuleLoader__.load({
 
     function TaskBoard(props) {
       const {
-        t, tasks, state, error, loading, onReload, onOpenSource, onStartTask, onRevealPath, onEditTask, onDeleteTask,
+        t, tasks, state, error, loading, onReload, onAccept, onOpenSource, onStartTask, onRevealPath, onEditTask, onDeleteTask,
         onMoveTask, onAddTask, onCopy, copied, floatVisible, onToggleFloat,
       } = props;
       const [filter, setFilter] = useState('all');
@@ -2574,7 +2578,7 @@ window.__ModuleLoader__.load({
         .sort((a, b) => b[1] - a[1])
         .map(([cwd]) => ({ cwd, label: cwd.split('/').filter(Boolean).pop() || cwd }));
       const defaultCwd = workspaceOptions[0] ? workspaceOptions[0].cwd : '';
-      const attention = tasks.filter((task) => task.status === 'blocked').slice(0, 4);
+      const attention = tasks.filter((task) => task.status === 'review' || task.status === 'blocked').slice(0, 4);
       const detail = tasks.find((task) => task.id === detailId) || null;
       const needle = query.trim().toLowerCase();
       const visible = tasks.filter((task) => {
@@ -2676,6 +2680,8 @@ window.__ModuleLoader__.load({
         const allSteps = task.todos || [];
         const isExpanded = Boolean(expanded[task.id]);
         const visibleSteps = isExpanded ? allSteps : allSteps.slice(0, 3);
+        const accepted = task.status === 'done' && task.accepted;
+        const doneWithoutAccept = task.status === 'done' && !task.accepted;
         const feedbackAt = taskFeedbackAt(task);
         return h(
           'article',
@@ -2698,6 +2704,15 @@ window.__ModuleLoader__.load({
             },
             onKeyDown: (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openTask(task); } },
           },
+          h('div', { className: 'ls-tb-rail' },
+            h('button', {
+              type: 'button',
+              className: 'ls-tb-act ls-tb-act-accept' + (accepted || doneWithoutAccept ? ' ls-tb-act-done' : ''),
+              title: accepted ? t('taskAccepted') : t('taskAccept'),
+              disabled: accepted || doneWithoutAccept,
+              onClick: (event) => { event.stopPropagation(); if (!accepted && !doneWithoutAccept) onAccept(task); },
+            }, h('span', { className: 'ls-tb-act-ico' }, '✓'), h('span', null, doneWithoutAccept ? t('taskDone') : accepted ? t('taskAccepted') : t('taskAccept'))),
+          ),
           h('div', { className: 'ls-tb-body' },
             h('div', { className: 'ls-tb-top' },
               h('div', { className: 'ls-tb-titlewrap' },
@@ -2838,6 +2853,7 @@ window.__ModuleLoader__.load({
           ),
         ),
         h('div', { className: 'ls-tb-stats' },
+          h('span', { className: 'ls-tb-stat' }, t('taskReview'), h('b', null, String(counts.review))),
           h('span', { className: 'ls-tb-stat' }, t('taskTodo'), h('b', null, String(counts.todo))),
           h('span', { className: 'ls-tb-stat' }, t('taskDoing'), h('b', null, String(counts.doing))),
           h('span', { className: 'ls-tb-stat ls-tb-stat-block' }, t('taskBlocked'), h('b', null, String(counts.blocked))),
@@ -2881,7 +2897,7 @@ window.__ModuleLoader__.load({
               )
             : null,
           h('div', { className: 'ls-tb-filters' },
-            ['all', 'todo', 'doing', 'blocked', 'done'].map((value) =>
+            ['all', 'todo', 'doing', 'blocked', 'review', 'done'].map((value) =>
               h('button', {
                 key: value,
                 type: 'button',
@@ -3325,7 +3341,12 @@ window.__ModuleLoader__.load({
                   detail.sessionId
                     ? h('button', { type: 'button', className: 'ls-btn', onClick: () => onOpenSource(detail.sessionId) }, t('taskOpenSourceSession'))
                     : null,
-
+                  h('button', {
+                    type: 'button',
+                    className: 'ls-btn ls-btn-primary',
+                    disabled: detail.status === 'done',
+                    onClick: () => { if (detail.status !== 'done') { onAccept(detail); setDetailId(''); } },
+                  }, detail.status === 'done' ? (detail.accepted ? t('taskAccepted') : t('taskDone')) : t('taskAccept')),
                 ),
               ),
             )
@@ -3528,16 +3549,23 @@ window.__ModuleLoader__.load({
         return {
           ...task,
           boardKey: key,
-          status: normalizeTaskStatus(override.status || (override.accepted ? 'done' : task.status)),
-          accepted: false,
+          status: normalizeTaskStatus(override.accepted ? 'done' : override.status || task.status),
+          accepted: Boolean(override.accepted) || override.status === 'done',
         };
       });
       const counts = taskCounts(merged);
       const attention = merged
-        .filter((task) => task.status === 'blocked' || task.status === 'doing')
-        .sort((a, b) => taskFeedbackAt(b) - taskFeedbackAt(a))
+        .filter((task) => task.status === 'review' || task.status === 'blocked' || task.status === 'doing')
+        .sort((a, b) => (a.status === 'review' ? -1 : a.status === 'blocked' ? -0.5 : 0) - (b.status === 'review' ? -1 : b.status === 'blocked' ? -0.5 : 0))
         .slice(0, 5);
-      const openCount = counts.blocked + counts.doing + counts.todo;
+      const openCount = counts.review + counts.blocked + counts.doing + counts.todo;
+
+      const accept = (task) => {
+        const key = task.boardKey || task.sessionId;
+        const next = { ...readTaskOverrides(), [key]: { ...(readTaskOverrides()[key] || {}), status: 'done', accepted: true, acceptedAt: Date.now() } };
+        setOverrides(next);
+        writeTaskOverrides(next);
+      };
 
       const row = (task) =>
         h('article', {
@@ -3548,6 +3576,15 @@ window.__ModuleLoader__.load({
             else if (task.manual) startTask(task);
           },
         },
+          h('div', { className: 'ls-gt-rail' },
+            h('button', {
+              type: 'button',
+              className: 'ls-gt-act ls-gt-act-accept',
+              title: t('taskAccept'),
+              disabled: task.accepted,
+              onClick: (event) => { event.stopPropagation(); accept(task); },
+            }, '✓'),
+          ),
           h('div', { className: 'ls-gt-body' },
             h('h4', null, task.title),
             h('div', { className: 'ls-gt-meta' },
@@ -3614,7 +3651,7 @@ window.__ModuleLoader__.load({
                   h('span', { className: 'ls-gt-grip', 'aria-hidden': 'true' }),
                   h('div', null,
                     h('b', null, t('taskBoard')),
-                    h('span', null, t('taskBlocked') + ' ' + counts.blocked + ' · ' + t('taskDoing') + ' ' + counts.doing),
+                    h('span', null, t('taskReview') + ' ' + counts.review + ' · ' + t('taskBlocked') + ' ' + counts.blocked),
                   ),
                 ),
                 h('div', { className: 'ls-gt-actions' },
@@ -4554,13 +4591,27 @@ window.__ModuleLoader__.load({
             return {
               ...task,
               boardKey: key,
-              status: normalizeTaskStatus(override.status || (override.accepted ? 'done' : task.status)),
-              accepted: false,
+              status: normalizeTaskStatus(override.accepted ? 'done' : override.status || task.status),
+              accepted: Boolean(override.accepted) || override.status === 'done',
+              acceptedAt: override.acceptedAt || task.acceptedAt || undefined,
               priority: override.priority || task.priority || 'P2',
             };
           });
       }, [taskState.tasks, manualTasks, taskOverrides]);
       const taskStats = useMemo(() => taskCounts(boardTasks), [boardTasks]);
+
+      const acceptTask = useCallback(
+        (task) => {
+          const key = task.boardKey || task.sessionId || task.id;
+          setTaskOverrides((current) => ({
+            ...current,
+            [key]: { ...(current[key] || {}), status: 'done', accepted: true, acceptedAt: Date.now() },
+          }));
+          setTaskToast(t('taskAcceptedToast'));
+          window.setTimeout(() => setTaskToast(''), 1800);
+        },
+        [t],
+      );
 
       const moveTask = useCallback(
         (taskId, status) => {
@@ -4724,6 +4775,7 @@ window.__ModuleLoader__.load({
         error: taskError,
         loading: taskLoading,
         onReload: loadTasks,
+        onAccept: acceptTask,
         onOpenSource: openSource,
         onStartTask: startManualTask,
         onRevealPath: revealPath,
@@ -5572,7 +5624,7 @@ window.__ModuleLoader__.load({
 .ls-tb-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .ls-tb-search{flex:1;min-width:200px}
 .ls-tb-filters{display:flex;gap:4px;flex-wrap:wrap}
-.ls-tb-board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:start;overflow-x:auto;padding-bottom:6px}
+.ls-tb-board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;align-items:start;overflow-x:auto;padding-bottom:6px}
 .ls-tb-col{min-width:0;border:1px solid var(--dsw-alias-border-l1);border-radius:14px;background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 62%,transparent);padding:9px;display:flex;flex-direction:column;gap:8px;transition:border-color .15s ease,background-color .15s ease}
 .ls-tb-col-drop{border-color:var(--dsw-alias-brand-primary);background:color-mix(in srgb,var(--dsw-alias-brand-primary) 7%,var(--dsw-alias-bg-base))}
 .ls-tb-colhead{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--dsw-alias-label-secondary);padding:2px 3px 3px}
@@ -5584,7 +5636,13 @@ window.__ModuleLoader__.load({
 .ls-tb-card{display:flex;gap:0;border:1px solid var(--dsw-alias-border-l1);border-radius:11px;background:var(--dsw-alias-bg-base);overflow:hidden;transition:border-color .15s ease,transform .15s ease;cursor:pointer;touch-action:pan-y;user-select:none}
 .ls-tb-card:hover{border-color:var(--dsw-alias-border-l2);transform:translateY(-1px)}
 .ls-tb-card-blocked{border-left:2px solid var(--dsw-alias-state-error-primary)}.ls-tb-card-review{border-left:2px solid var(--dsw-alias-state-warn-primary)}.ls-tb-card-doing{border-left:2px solid var(--dsw-alias-brand-primary)}.ls-tb-card-done{opacity:.82}
-
+.ls-tb-rail{display:flex;flex-direction:column;gap:1px;padding:6px 4px;border-right:1px solid var(--dsw-alias-border-l1);background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 55%,transparent);flex:none;width:31px}
+.ls-tb-act{appearance:none;border:0;background:none;border-radius:6px;padding:4px 1px;font:inherit;font-size:8.5px;line-height:1.25;color:var(--dsw-alias-label-secondary);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+.ls-tb-act:hover{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary)}
+.ls-tb-act:disabled{opacity:.55;cursor:default}
+.ls-tb-act-accept:hover{color:var(--dsw-alias-state-success-primary)}
+.ls-tb-act-done{color:var(--dsw-alias-state-success-primary)}
+.ls-tb-act-ico{font-size:12px;line-height:1}
 .ls-tb-body{padding:9px 9px 8px;min-width:0;flex:1;display:flex;flex-direction:column;gap:7px}
 .ls-tb-top{display:flex;align-items:flex-start;gap:5px;min-width:0}
 .ls-tb-titlewrap{flex:1;min-width:0}
@@ -5774,7 +5832,7 @@ window.__ModuleLoader__.load({
 }
 
 /* horizontal columns, vertical cards */
-.ls-tb-board{grid-template-columns:repeat(4,minmax(0,1fr))}
+.ls-tb-board{grid-template-columns:repeat(5,minmax(0,1fr))}
 .ls-tb-move{display:flex;align-items:center;gap:5px;font-size:9.5px;color:var(--dsw-alias-label-secondary);margin-top:1px}
 .ls-tb-move-select{background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l1);border-radius:6px;color:var(--dsw-alias-label-primary);cursor:pointer}
 .ls-tb-move-select{font-size:9.5px;padding:3px 5px;max-width:112px}
@@ -5783,7 +5841,7 @@ window.__ModuleLoader__.load({
 .ls-tb-ghost{position:fixed;z-index:1400;pointer-events:none;display:flex;align-items:center;gap:6px;max-width:240px;padding:7px 10px;border:1px solid var(--dsw-alias-border-l2);border-radius:9px;background:var(--dsw-alias-bg-base);box-shadow:0 10px 30px rgba(0,0,0,.28);font-size:11px;color:var(--dsw-alias-label-primary);opacity:.94}
 .ls-tb-ghost span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ls-tb-ghost em{margin-left:auto;font-style:normal;font-size:9px;color:var(--dsw-alias-brand-primary);border:1px solid currentColor;border-radius:999px;padding:1px 5px;white-space:nowrap}
-@media (max-width:900px){.ls-tb-board{grid-template-columns:repeat(4,minmax(200px,1fr))}}
+@media (max-width:900px){.ls-tb-board{grid-template-columns:repeat(5,minmax(200px,1fr))}}
 
 `;
 

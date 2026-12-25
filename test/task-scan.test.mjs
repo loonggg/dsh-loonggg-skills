@@ -87,11 +87,12 @@ test('task board excludes archived, subagent and empty sessions, and orders by A
     assert.ok(!ids.includes('session-c'), 'archived session must be excluded');
     assert.ok(!ids.includes('session-d'), 'subagent session must be excluded');
     assert.ok(!ids.includes('session-e'), 'empty session must be excluded');
-    assert.ok(!tasks.some((t) => t.status === 'review'), 'no review column remains');
-    assert.equal(tasks.find((t) => t.sessionId === 'session-f').status, 'done', 'completed todos with deliverables go to done');
+    assert.equal(tasks.find((t) => t.sessionId === 'session-a').status, 'review', 'completed work with deliverables waits for acceptance');
+    assert.equal(tasks.find((t) => t.sessionId === 'session-f').status, 'review', 'completed todos with deliverables wait for acceptance');
     assert.equal(tasks.find((t) => t.sessionId === 'session-a').feedbackAt, 10000, 'feedbackAt is the last assistant text reply');
     assert.equal(tasks.find((t) => t.sessionId === 'session-g').status, 'doing');
-    assert.deepEqual(tasks.filter((t) => t.status === 'done').map((t) => t.sessionId), ['session-b', 'session-f', 'session-a'], 'done group ordered by feedbackAt desc');
+    assert.deepEqual(tasks.filter((t) => t.status === 'done').map((t) => t.sessionId), ['session-b'], 'done without deliverables goes straight to done');
+    assert.deepEqual(tasks.filter((t) => t.status === 'review').map((t) => t.sessionId), ['session-f', 'session-a'], 'review group ordered by feedbackAt desc');
   } finally {
     await rm(home, { recursive: true, force: true });
   }
