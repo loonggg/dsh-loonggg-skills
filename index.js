@@ -49,6 +49,7 @@ const DSH_HOME = process.env.DSH_HOME || join(homedir(), '.dsh');
 const RESULTS_DIR = join(DSH_HOME, 'loonggg-skills', 'results');
 const INDEX_FILE = join(RESULTS_DIR, 'index.json');
 const SESSIONS_DIR = join(DSH_HOME, 'sessions');
+const WORKSPACE_STORE_FILE = join(DSH_HOME, 'storages', 'workspace.json');
 const TASK_SCAN_LIMIT = 80;
 const TASK_SCAN_DAYS = 90;
 const TASK_CACHE_MS = 30000;
@@ -181,6 +182,27 @@ function textOfContent(content) {
     .trim();
 }
 
+// The workspace store is the source of truth for archived sessions. It is
+// rewritten whenever the user archives or restores a conversation, so it is
+// read fresh on every scan instead of being cached with the task list.
+async function readArchivedSessionIds() {
+  const ids = new Set();
+  try {
+    const parsed = JSON.parse(await readFile(WORKSPACE_STORE_FILE, 'utf8'));
+    const collect = (value) => {
+      if (Array.isArray(value)) for (const id of value) if (typeof id === 'string' && id) ids.add(id);
+    };
+    if (parsed && parsed.global) collect(parsed.global.archivedSessionIds);
+    const workspaces = parsed && parsed.tables && parsed.tables.workspaces;
+    if (workspaces && typeof workspaces === 'object') {
+      for (const workspace of Object.values(workspaces)) if (workspace) collect(workspace.archivedSessionIds);
+    }
+  } catch {
+    /* no workspace store yet: nothing is archived */
+  }
+  return ids;
+}
+
 function taskStatusFromTodos(todos, lastTurn, deliverables, running) {
   const list = Array.isArray(todos) ? todos : [];
   const completed = list.filter((item) => item && item.status === 'completed').length;
@@ -194,12 +216,10 @@ function taskStatusFromTodos(todos, lastTurn, deliverables, running) {
   if (running) return 'doing';
   if (blocked) return 'blocked';
   if (inProgress) return 'doing';
-  if (list.length > 0 && completed === list.length) {
-    return deliverables.length > 0 ? 'review' : 'done';
-  }
-  if (list.length === 0 && lastTurn === 'completed') {
-    return deliverables.length > 0 ? 'review' : 'done';
-  }
+  // Completed is completed: the board no longer has a separate acceptance
+  // gate, so finished sessions (with or without deliverables) land in done.
+  if (list.length > 0 && completed === list.length) return 'done';
+  if (list.length === 0 && lastTurn === 'completed') return 'done';
   return list.length > 0 ? 'todo' : 'done';
 }
 
@@ -218,6 +238,12 @@ function parseSessionLog(text, fileInfo) {
     lastTurn: 'unknown',
     openTurn: false,
     deliverables: [],
+    lastReplyAt: 0,
+    lastAssistantAt: 0,
+    lastTurnEndAt: 0,
+    lastUserAt: 0,
+    origin: '',
+    delegationDepth: 0,
   };
   const seenDeliveries = new Set();
   for (const line of text.split('\n')) {
@@ -233,6 +259,8 @@ function parseSessionLog(text, fileInfo) {
     if (type === 'session') {
       session.sessionId = String(record.id || data.id || '');
       session.cwd = String(record.cwd || data.cwd || '');
+      session.origin = String(record.origin || data.origin || '');
+      session.delegationDepth = Number(record.delegationDepth || data.delegationDepth || 0);
       if (typeof (record.createdAt || data.createdAt) === 'number') {
         session.createdAt = record.createdAt || data.createdAt;
       }
@@ -263,12 +291,22 @@ function parseSessionLog(text, fileInfo) {
         });
       }
       session.deliverables = session.deliverables.slice(0, 12);
+    } else if (type === 'assistant/message') {
+      // The last assistant text is the AI's latest visible feedback; tool-call
+      // only steps do not count as a reply to the user.
+      if (typeof record.time === 'number') {
+        session.lastAssistantAt = record.time;
+        const reply = textOfContent(data.message && data.message.content);
+        if (reply) session.lastReplyAt = record.time;
+      }
     } else if (type === 'turn/start') {
       session.openTurn = true;
     } else if (type === 'turn/end') {
       session.openTurn = false;
       session.lastTurn = String((data.reason && data.reason.kind) || 'unknown');
+      if (typeof record.time === 'number') session.lastTurnEndAt = record.time;
     } else if (type === 'user/message') {
+      if (typeof record.time === 'number') session.lastUserAt = record.time;
       const rawPart = textOfContent(data.content).trim();
       let promptPart = rawPart;
       const scheduled = rawPart.match(/reminder_prompt_json:\s*("(?:\\.|[^"\\])*")/);
@@ -324,6 +362,8 @@ function parseSessionLog(text, fileInfo) {
       ? `上一次执行未完成（${session.lastTurn}）`
       : '会话标记为阻塞，但没有留下具体原因');
   }
+  const lastReplyAt = session.lastReplyAt || 0;
+  const feedbackAt = lastReplyAt || session.lastTurnEndAt || session.lastAssistantAt || fileInfo.mtimeMs;
   return {
     id: 'session-' + session.sessionId.replace(/^session-/, ''),
     sessionId: session.sessionId,
@@ -339,16 +379,20 @@ function parseSessionLog(text, fileInfo) {
     todos: session.todos,
     total,
     completed,
-    progress: total > 0 ? Math.round((completed / total) * 100) : status === 'review' || status === 'done' ? 100 : 0,
+    progress: total > 0 ? Math.round((completed / total) * 100) : status === 'done' ? 100 : 0,
     blockers: blockedItems.slice(0, 3),
     deliverables,
     deliverableCount: deliverables.length,
     updatedAt: session.updatedAt,
     createdAt: session.createdAt,
+    lastReplyAt,
+    feedbackAt,
+    hasConversation: Boolean(session.firstUser || session.lastUser || session.manualId),
+    subagent: session.origin === 'subagent' || session.delegationDepth > 0,
   };
 }
 
-async function listSessionFiles() {
+async function listSessionFiles(archivedIds = new Set()) {
   let rootEntries = [];
   try {
     rootEntries = await readdir(SESSIONS_DIR, { withFileTypes: true });
@@ -368,6 +412,7 @@ async function listSessionFiles() {
     }
     for (const entry of entries) {
       if (!entry.isDirectory()) continue;
+      if (archivedIds.has(entry.name)) continue;
       const sessionPath = join(workspacePath, entry.name);
       for (const fileName of ['session.v4.jsonl.zstd', 'session.jsonl.zstd']) {
         const file = join(sessionPath, fileName);
@@ -391,7 +436,8 @@ async function listSessionFiles() {
 
 async function scanTasks() {
   if (taskCache.value && Date.now() - taskCache.at < TASK_CACHE_MS) return taskCache.value;
-  const files = await listSessionFiles();
+  const archivedIds = await readArchivedSessionIds();
+  const files = await listSessionFiles(archivedIds);
   const tasks = [];
   const warnings = [];
   for (const fileInfo of files) {
@@ -401,13 +447,18 @@ async function scanTasks() {
         timeout: 12000,
       });
       const task = parseSessionLog(text, fileInfo);
-      if (task && task.title) tasks.push(task);
+      if (!task || !task.title) continue;
+      // Subagent runs are implementation details of a parent conversation,
+      // and empty shells never became a conversation. Neither is a task.
+      if (task.subagent || !task.hasConversation) continue;
+      tasks.push(task);
     } catch (error) {
       warnings.push(`无法读取 ${basename(dirname(fileInfo.file))}：${error && error.message ? error.message : '未知错误'}`);
     }
   }
-  const weight = { blocked: 0, review: 1, doing: 2, todo: 3, done: 4 };
-  tasks.sort((a, b) => (weight[a.status] - weight[b.status]) || (b.updatedAt - a.updatedAt));
+  const weight = { blocked: 0, doing: 1, todo: 2, done: 3 };
+  const feedbackOf = (task) => Number(task.feedbackAt || task.updatedAt || 0);
+  tasks.sort((a, b) => (weight[a.status] - weight[b.status]) || (feedbackOf(b) - feedbackOf(a)) || (b.updatedAt - a.updatedAt));
   const value = {
     tasks,
     scannedAt: Date.now(),

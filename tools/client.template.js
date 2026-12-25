@@ -87,22 +87,33 @@ window.__ModuleLoader__.load({
         taskEmpty: '最近会话里还没有可整理的任务',
         taskEmptyHint: '跑几次带 todo 的会话，任务会自动出现。',
         taskAll: '全部',
-        taskReview: '待验收',
         taskBlocked: '阻塞',
         taskDoing: '进行中',
         taskTodo: '待处理',
         taskDone: '已完成',
         taskAccept: '验收',
+        taskAiFeedback: 'AI 反馈',
+        taskManualUpdated: '更新',
+        taskDragHandle: '拖动到其它分组可改状态，点击展开',
+        taskMoveTo: '移到',
+        taskMoved: '已移到「{status}」',
+        taskStart: '开始',
+        taskGroupEmpty: '这个分组暂时没有任务',
+        taskShowMoreItems: '再展开 {n} 条',
+        taskCollapseItems: '收起',
+        taskFloatControlHint: '控制悬浮窗是否在其它页面显示',
+        taskFloatHide: '隐藏悬浮窗',
+        taskFloatHidden: '悬浮窗已隐藏，可在任务面板右上角重新打开',
         taskQuickAdd: '随手记一条待办，回车保存',
         taskAdd: '添加',
         taskWorkspaceAll: '全部工作区',
         taskDetails: '任务详情',
         taskGoal: '目标',
-        taskAcceptance: '验收条件',
-        taskAcceptanceHint: '确认步骤完成、交付物可用、阻塞已解除，再验收。',
+        taskAcceptance: '任务详情',
+        taskAcceptanceHint: '点击卡片展开，查看步骤、阻塞与交付物。',
         taskMainDeliverable: '主交付物',
         taskSourceSession: '来源会话',
-        taskClickHint: '点击任务回到来源会话',
+        taskClickHint: '点击卡片原地展开详情；拖动卡片或展开后用「移到」改状态',
         taskViewDeliverables: '查看交付物',
         taskOpenFolder: '打开文件夹',
         taskDoneArchive: '已完成任务',
@@ -147,7 +158,7 @@ window.__ModuleLoader__.load({
 
         taskContinue: '续做',
         taskChat: '快聊',
-        taskAccepted: '已验收',
+        taskAccepted: '已完成',
         taskProgress: '进度',
         taskBlockers: '阻塞',
         taskDeliverables: '交付物',
@@ -165,7 +176,7 @@ window.__ModuleLoader__.load({
         taskExpand: '展开整页',
         taskFilterSearch: '搜索任务、步骤或交付物',
         taskFocus: '接下来',
-        taskAcceptedToast: '已验收，移到已完成',
+        taskAcceptedToast: '已移到已完成',
         taskCopySummary: '复制摘要',
         taskCopied: '已复制',
         taskViewAll: '查看全部 {n} 步',
@@ -334,22 +345,33 @@ window.__ModuleLoader__.load({
         taskEmpty: 'No tasks found in recent sessions',
         taskEmptyHint: 'Run a few sessions with todos and tasks will appear here.',
         taskAll: 'All',
-        taskReview: 'Review',
         taskBlocked: 'Blocked',
         taskDoing: 'Doing',
         taskTodo: 'To do',
         taskDone: 'Done',
         taskAccept: 'Accept',
+        taskAiFeedback: 'AI feedback',
+        taskManualUpdated: 'Updated',
+        taskDragHandle: 'Drag to another group to change status, click to expand',
+        taskMoveTo: 'Move to',
+        taskMoved: 'Moved to {status}',
+        taskStart: 'Start',
+        taskGroupEmpty: 'Nothing in this group yet',
+        taskShowMoreItems: 'Show {n} more',
+        taskCollapseItems: 'Collapse',
+        taskFloatControlHint: 'Controls whether the floating panel shows on other pages',
+        taskFloatHide: 'Hide floating panel',
+        taskFloatHidden: 'Floating panel hidden. Turn it back on from the Task board header.',
         taskQuickAdd: 'Jot a todo and press Enter',
         taskAdd: 'Add',
         taskWorkspaceAll: 'All workspaces',
         taskDetails: 'Task detail',
         taskGoal: 'Goal',
-        taskAcceptance: 'Acceptance',
-        taskAcceptanceHint: 'Confirm steps, deliverables and no blockers before accepting.',
+        taskAcceptance: 'Details',
+        taskAcceptanceHint: 'Click a card to expand steps, blockers and deliverables.',
         taskMainDeliverable: 'Main deliverable',
         taskSourceSession: 'Source session',
-        taskClickHint: 'Click a task to open its source session',
+        taskClickHint: 'Click a card to expand it in place; drag it or use Move to to change status',
         taskViewDeliverables: 'View deliverables',
         taskOpenFolder: 'Open folder',
         taskDoneArchive: 'Completed tasks',
@@ -394,7 +416,7 @@ window.__ModuleLoader__.load({
 
         taskContinue: 'Continue',
         taskChat: 'Quick chat',
-        taskAccepted: 'Accepted',
+        taskAccepted: 'Completed',
         taskProgress: 'Progress',
         taskBlockers: 'Blockers',
         taskDeliverables: 'Deliverables',
@@ -412,7 +434,7 @@ window.__ModuleLoader__.load({
         taskExpand: 'Open full page',
         taskFilterSearch: 'Search tasks, steps or deliverables',
         taskFocus: 'Up next',
-        taskAcceptedToast: 'Accepted and moved to Done',
+        taskAcceptedToast: 'Moved to Done',
         taskCopySummary: 'Copy summary',
         taskCopied: 'Copied',
         taskViewAll: 'View all {n} steps',
@@ -1279,9 +1301,38 @@ window.__ModuleLoader__.load({
       { id: 'todo', label: 'taskTodo' },
       { id: 'doing', label: 'taskDoing' },
       { id: 'blocked', label: 'taskBlocked' },
-      { id: 'review', label: 'taskReview' },
       { id: 'done', label: 'taskDone' },
     ];
+    const TASK_GROUP_KEY = 'loonggg-skills:task-groups-collapsed:v1';
+    const FLOAT_GROUPS_KEY = 'loonggg-skills:float-groups-closed:v1';
+    const FLOAT_EVENT = 'loonggg-skills:float-visible-change';
+
+    function normalizeTaskStatus(status) {
+      if (status === 'review') return 'done';
+      return TASK_COLUMNS.some((column) => column.id === status) ? status : 'todo';
+    }
+
+    function taskFeedbackAt(task) {
+      if (!task) return 0;
+      return Number(task.feedbackAt || task.lastReplyAt || task.updatedAt || task.createdAt || 0) || 0;
+    }
+
+    function readGroupCollapsed() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(TASK_GROUP_KEY) || '{}');
+        return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+      } catch {
+        return {};
+      }
+    }
+
+    function writeGroupCollapsed(value) {
+      try {
+        localStorage.setItem(TASK_GROUP_KEY, JSON.stringify(value));
+      } catch {
+        /* private mode: collapse state is only for this visit */
+      }
+    }
 
     function readTaskOverrides() {
       try {
@@ -1294,7 +1345,9 @@ window.__ModuleLoader__.load({
 
     function writeTaskOverrides(value) {
       try {
-        localStorage.setItem(TASK_KEY, JSON.stringify(value));
+        const next = JSON.stringify(value);
+        if (localStorage.getItem(TASK_KEY) === next) return;
+        localStorage.setItem(TASK_KEY, next);
         window.dispatchEvent(new CustomEvent(TASK_EVENT));
       } catch {
         /* private mode: the board still works for this visit */
@@ -1303,8 +1356,49 @@ window.__ModuleLoader__.load({
 
     const MANUAL_KEY = 'loonggg-skills:manual-tasks:v1';
     const TASK_EVENT = 'loonggg-skills:task-change';
-    const FLOAT_OPEN_KEY = 'loonggg-skills:float-open';
-    const FLOAT_POS_KEY = 'loonggg-skills:float-pos:v1';
+    const FLOAT_VISIBLE_KEY = 'loonggg-skills:float-visible:v1';
+    const FLOAT_PANEL_KEY = 'loonggg-skills:float-panel:v1';
+    const FLOAT_POS_KEY = 'loonggg-skills:float-pos:v2';
+
+    function readFloatVisible() {
+      try {
+        return window.localStorage.getItem(FLOAT_VISIBLE_KEY) === '1';
+      } catch {
+        return false;
+      }
+    }
+
+    let floatVisibleMemory = null;
+    const floatVisibleListeners = new Set();
+
+    function writeFloatVisible(value) {
+      floatVisibleMemory = Boolean(value);
+      try {
+        if (value) window.localStorage.setItem(FLOAT_VISIBLE_KEY, '1');
+        else window.localStorage.removeItem(FLOAT_VISIBLE_KEY);
+      } catch {
+        /* private mode */
+      }
+      for (const listener of [...floatVisibleListeners]) {
+        try { listener(floatVisibleMemory); } catch {}
+      }
+      try { window.dispatchEvent(new CustomEvent(FLOAT_EVENT)); } catch {}
+    }
+
+    function useFloatVisible() {
+      const [value, setValue] = useState(() => (floatVisibleMemory !== null ? floatVisibleMemory : readFloatVisible()));
+      useEffect(() => {
+        const listener = (next) => setValue(Boolean(next));
+        const sync = () => setValue(readFloatVisible());
+        floatVisibleListeners.add(listener);
+        window.addEventListener(FLOAT_EVENT, sync);
+        return () => {
+          floatVisibleListeners.delete(listener);
+          window.removeEventListener(FLOAT_EVENT, sync);
+        };
+      }, []);
+      return [value, writeFloatVisible];
+    }
 
     function readFloatPos() {
       try {
@@ -1338,7 +1432,9 @@ window.__ModuleLoader__.load({
 
     function writeManualTasks(value) {
       try {
-        localStorage.setItem(MANUAL_KEY, JSON.stringify(value));
+        const next = JSON.stringify(value);
+        if (localStorage.getItem(MANUAL_KEY) === next) return;
+        localStorage.setItem(MANUAL_KEY, next);
         window.dispatchEvent(new CustomEvent(TASK_EVENT));
       } catch {
         /* private mode: manual tasks last for this visit */
@@ -1400,7 +1496,7 @@ window.__ModuleLoader__.load({
     }
 
     function taskCounts(tasks) {
-      const counts = { todo: 0, doing: 0, blocked: 0, review: 0, done: 0 };
+      const counts = { todo: 0, doing: 0, blocked: 0, done: 0 };
       for (const task of tasks) counts[task.status] = (counts[task.status] || 0) + 1;
       return counts;
     }
@@ -1559,19 +1655,22 @@ window.__ModuleLoader__.load({
 
     function TaskBoard(props) {
       const {
-        t, tasks, state, error, loading, onReload, onAccept, onOpenSource, onStartTask, onRevealPath, onEditTask, onDeleteTask,
-        onMoveTask, onAddTask, onCopy, copied, onExpand, onFloat,
+        t, tasks, state, error, loading, onReload, onOpenSource, onStartTask, onRevealPath, onEditTask, onDeleteTask,
+        onMoveTask, onAddTask, onCopy, copied, floatVisible, onToggleFloat,
       } = props;
       const [filter, setFilter] = useState('all');
       const [query, setQuery] = useState('');
       const [workspace, setWorkspace] = useState('all');
-      const [expanded, setExpanded] = useState({});
-      const [detailId, setDetailId] = useState('');
+      const [expandedId, setExpandedId] = useState('');
+      const [collapsed, setCollapsed] = useState(readGroupCollapsed);
+      const [limits, setLimits] = useState({});
       const [editing, setEditing] = useState(null);
       const [creating, setCreating] = useState(null);
-      const [doneOpen, setDoneOpen] = useState(false);
-      const [donePage, setDonePage] = useState(1);
-      const [dragging, setDragging] = useState('');
+      const [drag, setDrag] = useState(null);
+      const [toast, setToast] = useState('');
+      const dragRef = useRef(null);
+      const suppressClickRef = useRef(0);
+      const toastTimerRef = useRef(0);
       const counts = taskCounts(tasks);
       const workspaces = Array.from(new Set(tasks.map((task) => task.workspace || t('taskNoWorkspace'))));
       const workspaceCounts = new Map();
@@ -1583,8 +1682,7 @@ window.__ModuleLoader__.load({
         .sort((a, b) => b[1] - a[1])
         .map(([cwd]) => ({ cwd, label: cwd.split('/').filter(Boolean).pop() || cwd }));
       const defaultCwd = workspaceOptions[0] ? workspaceOptions[0].cwd : '';
-      const attention = tasks.filter((task) => task.status === 'review' || task.status === 'blocked').slice(0, 4);
-      const detail = tasks.find((task) => task.id === detailId) || null;
+      const attention = tasks.filter((task) => task.status === 'blocked').slice(0, 4);
       const needle = query.trim().toLowerCase();
       const visible = tasks.filter((task) => {
         if (filter !== 'all' && task.status !== filter) return false;
@@ -1596,158 +1694,290 @@ window.__ModuleLoader__.load({
           (task.deliverables || []).map((file) => file.name).join(' '),
         ].join(' ').toLowerCase().includes(needle);
       });
-      const byStatus = (status) => visible.filter((task) => task.status === status);
-      const doneTasks = visible
-        .filter((task) => task.status === 'done')
-        .sort((a, b) => (b.acceptedAt || b.updatedAt || b.createdAt || 0) - (a.acceptedAt || a.updatedAt || a.createdAt || 0));
-      const DONE_PREVIEW = 10;
-      const DONE_PAGE_SIZE = 20;
-      const donePages = Math.max(1, Math.ceil(doneTasks.length / DONE_PAGE_SIZE));
-      const donePageSafe = Math.min(Math.max(1, donePage), donePages);
-      const donePageItems = doneTasks.slice((donePageSafe - 1) * DONE_PAGE_SIZE, donePageSafe * DONE_PAGE_SIZE);
-      const openDone = () => { setDonePage(1); setDoneOpen(true); };
-      const openTask = (task) => {
+      const byStatus = (status) => visible
+        .filter((task) => task.status === status)
+        .sort((a, b) => (taskFeedbackAt(b) - taskFeedbackAt(a)) || ((b.updatedAt || 0) - (a.updatedAt || 0)));
+
+      useEffect(() => () => window.clearTimeout(toastTimerRef.current), []);
+
+      const showToast = (message) => {
+        setToast(message);
+        window.clearTimeout(toastTimerRef.current);
+        toastTimerRef.current = window.setTimeout(() => setToast(''), 1800);
+      };
+
+      const toggleGroup = (status) => {
+        setCollapsed((current) => {
+          const next = { ...current, [status]: !current[status] };
+          writeGroupCollapsed(next);
+          return next;
+        });
+      };
+
+      const openSourceOrStart = (task) => {
         if (task.sessionId) onOpenSource(task.sessionId);
         else if (task.manual) onStartTask(task);
-        else setDetailId(task.id);
+        else setExpandedId((current) => (current === task.id ? '' : task.id));
       };
-      const viewButton = (id, label, action, active) =>
-        h('button', {
-          type: 'button',
-          className: 'ls-tb-viewbtn' + (active ? ' ls-tb-viewbtn-on' : ''),
-          onClick: action,
-        }, label);
+
+      const beginCardDrag = (event, task) => {
+        if (event.button !== undefined && event.button !== 0) return;
+        const target = event.target;
+        if (target && target.closest && target.closest('button,a,input,textarea,select,label,.ls-tb-cdetail')) return;
+        dragRef.current = {
+          id: task.id,
+          task,
+          pointerId: event.pointerId,
+          sx: event.clientX,
+          sy: event.clientY,
+          moved: false,
+        };
+      };
+
+      const moveCardDrag = (event) => {
+        const dragState = dragRef.current;
+        if (!dragState) return;
+        if (!dragState.moved) {
+          if (Math.abs(event.clientX - dragState.sx) < 6 && Math.abs(event.clientY - dragState.sy) < 6) return;
+          dragState.moved = true;
+          try { event.currentTarget.setPointerCapture(dragState.pointerId); } catch {}
+          try { document.body.style.userSelect = 'none'; } catch {}
+        }
+        if (event.cancelable) event.preventDefault();
+        const hit = document.elementFromPoint(event.clientX, event.clientY);
+        const group = hit && hit.closest ? hit.closest('[data-task-status]') : null;
+        const over = group ? group.getAttribute('data-task-status') : '';
+        setDrag({ id: dragState.id, task: dragState.task, over, x: event.clientX, y: event.clientY });
+      };
+
+      const endCardDrag = (event, task) => {
+        const dragState = dragRef.current;
+        if (!dragState) return;
+        dragRef.current = null;
+        try {
+          if (event && event.currentTarget && event.currentTarget.releasePointerCapture) {
+            event.currentTarget.releasePointerCapture(dragState.pointerId);
+          }
+        } catch {}
+        try { document.body.style.userSelect = ''; } catch {}
+        const moved = Boolean(dragState.moved);
+        setDrag(null);
+        if (!moved) return;
+        suppressClickRef.current = Date.now() + 300;
+        if (!event) return;
+        const hit = document.elementFromPoint(event.clientX, event.clientY);
+        const group = hit && hit.closest ? hit.closest('[data-task-status]') : null;
+        const over = group ? group.getAttribute('data-task-status') : '';
+        if (over && over !== task.status) {
+          onMoveTask(task.id, over);
+          const label = t('task' + over[0].toUpperCase() + over.slice(1));
+          showToast(t('taskMoved').replace('{status}', label));
+        }
+      };
+
+      const cancelCardDrag = (event) => {
+        const dragState = dragRef.current;
+        if (!dragState) return;
+        dragRef.current = null;
+        try {
+          if (event && event.currentTarget && event.currentTarget.releasePointerCapture) {
+            event.currentTarget.releasePointerCapture(dragState.pointerId);
+          }
+        } catch {}
+        try { document.body.style.userSelect = ''; } catch {}
+        setDrag(null);
+      };
 
       const card = (task) => {
-        const allSteps = task.todos || [];
-        const isExpanded = Boolean(expanded[task.id]);
-        const visibleSteps = isExpanded ? allSteps : allSteps.slice(0, 3);
-        const accepted = task.status === 'done' && task.accepted;
+        const isOpen = expandedId === task.id;
+        const isDragging = Boolean(drag && drag.id === task.id);
+        const feedbackAt = taskFeedbackAt(task);
+        const feedbackTitle = feedbackAt ? new Date(feedbackAt).toLocaleString('zh-CN') : '';
+        const feedbackLabel = task.manual ? t('taskManualUpdated') : t('taskAiFeedback');
         return h(
           'article',
           {
             key: task.id,
-            className: 'ls-tb-card ls-tb-card-' + task.status + (dragging === task.id ? ' ls-tb-card-drag' : ''),
-            draggable: true,
-            role: 'link',
-            tabIndex: 0,
-            title: task.sessionId ? t('taskOpenSourceSession') : t('taskDetails'),
-            onClick: () => openTask(task),
-            onKeyDown: (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openTask(task); } },
-            onDragStart: (event) => {
-              event.dataTransfer.setData('text/plain', task.id);
-              event.dataTransfer.effectAllowed = 'move';
-              setDragging(task.id);
+            'data-task-id': task.id,
+            className: 'ls-tb-card ls-tb-card-' + task.status + (isOpen ? ' ls-tb-card-open' : '') + (isDragging ? ' ls-tb-card-dragging' : ''),
+            title: t('taskDragHandle'),
+            onPointerDown: (event) => beginCardDrag(event, task),
+            onPointerMove: moveCardDrag,
+            onPointerUp: (event) => endCardDrag(event, task),
+            onPointerCancel: cancelCardDrag,
+            onClick: (event) => {
+              if (Date.now() < suppressClickRef.current) return;
+              const target = event.target;
+              if (target && target.closest && target.closest('button,a,input,textarea,select,label,.ls-tb-cdetail')) return;
+              setExpandedId((current) => (current === task.id ? '' : task.id));
             },
-            onDragEnd: () => setDragging(''),
           },
-          h('div', { className: 'ls-tb-rail' },
-            h('button', {
-              type: 'button',
-              className: 'ls-tb-act ls-tb-act-accept' + (accepted ? ' ls-tb-act-done' : ''),
-              title: accepted ? t('taskAccepted') : t('taskAccept'),
-              disabled: accepted,
-              onClick: (event) => { event.stopPropagation(); if (!accepted) onAccept(task); },
-            }, h('span', { className: 'ls-tb-act-ico' }, '✓'), h('span', null, accepted ? t('taskAccepted') : t('taskAccept'))),
+          h('div', { className: 'ls-tb-crow' },
+            h('span', { className: 'ls-tb-cgrip', 'aria-hidden': 'true' }, '⋮⋮'),
+            h('div', { className: 'ls-tb-cmain' },
+              h('h4', { className: 'ls-tb-title' }, task.title),
+              h('div', { className: 'ls-tb-meta' },
+                task.workspace ? h('span', null, task.workspace) : null,
+                task.manual ? h('span', { className: 'ls-tb-manual' }, t('taskManual')) : null,
+                task.schedule ? h('span', { className: 'ls-tb-schedbadge' }, '⏰ ' + scheduleLabel(task.schedule)) : null,
+                h('span', { className: 'ls-tb-feedback', title: feedbackTitle }, feedbackLabel + ' ' + taskAgo(feedbackAt, t)),
+              ),
+            ),
+            h('div', { className: 'ls-tb-cside' },
+              task.total > 0 ? h('span', { className: 'ls-tb-progresschip' }, task.completed + '/' + task.total) : null,
+              task.deliverables.length > 0 ? h('span', { className: 'ls-tb-delivchip', title: t('taskDeliverables') }, '📎 ' + task.deliverables.length) : null,
+              task.blockers.length > 0 ? h('span', { className: 'ls-tb-blockchip' }, t('taskBlocked')) : null,
+              h('span', { className: 'ls-tb-chev', 'aria-hidden': 'true' }, isOpen ? '▾' : '▸'),
+            ),
           ),
-          h('div', { className: 'ls-tb-body' },
-            h('div', { className: 'ls-tb-top' },
-              h('div', { className: 'ls-tb-titlewrap' },
-                h('h4', { className: 'ls-tb-title' }, task.title),
-                h('div', { className: 'ls-tb-meta' },
-                  h('span', { className: 'ls-tb-status ls-tb-status-' + task.status }, t('task' + task.status[0].toUpperCase() + task.status.slice(1))),
-                  task.workspace ? h('span', null, task.workspace) : null,
-                  task.manual ? h('span', { className: 'ls-tb-manual' }, t('taskManual')) : null,
-                  task.schedule ? h('span', { className: 'ls-tb-schedbadge' }, '⏰ ' + scheduleLabel(task.schedule)) : null,
-                  h('span', null, taskAgo(task.updatedAt, t)),
-                ),
-              ),
-              h('div', { className: 'ls-tb-topbtns' },
-                task.sessionId
-                  ? h('button', {
-                      type: 'button',
-                      className: 'ls-tb-openbtn',
-                      title: t('taskOpenSourceSession'),
-                      onClick: (event) => { event.stopPropagation(); openTask(task); },
-                    }, t('taskOpenSourceSession'))
+          task.total > 0
+            ? h('div', { className: 'ls-tb-mini' }, h('span', { style: { width: Math.max(2, task.progress) + '%' } }))
+            : null,
+          isOpen
+            ? h('div', { className: 'ls-tb-cdetail' },
+                task.request ? h('p', { className: 'ls-tb-cgoal' }, task.request) : null,
+                task.total > 0
+                  ? h('div', { className: 'ls-tb-progressrow' },
+                      h('span', { className: 'ls-tb-progresslabel' }, t('taskProgress')),
+                      h('span', { className: 'ls-tb-progressnum' }, task.completed + '/' + task.total),
+                      h('div', { className: 'ls-tb-progress' }, h('span', { style: { width: Math.max(2, task.progress) + '%' } })),
+                    )
                   : null,
-                h('button', {
-                  type: 'button',
-                  className: 'ls-tb-copy',
-                  title: t('taskDetails'),
-                  onClick: (event) => { event.stopPropagation(); setDetailId(task.id); },
-                }, 'ⓘ'),
-                h('button', {
-                  type: 'button',
-                  className: 'ls-tb-copy',
-                  title: t('taskCopySummary'),
-                  onClick: (event) => { event.stopPropagation(); onCopy(taskSummary(task, t), task.id); },
-                }, copied === task.id ? t('taskCopied') : '⧉'),
-              ),
-            ),
-            h('div', { className: 'ls-tb-progressrow' },
-              h('span', { className: 'ls-tb-progresslabel' }, t('taskProgress')),
-              h('span', { className: 'ls-tb-progressnum' }, task.total > 0 ? task.completed + '/' + task.total : task.progress + '%'),
-              h('div', { className: 'ls-tb-progress' }, h('span', { style: { width: Math.max(2, task.progress) + '%' } })),
-            ),
-            allSteps.length > 0
-              ? h('div', { className: 'ls-tb-steps' },
-                  visibleSteps.map((step, index) => h('div', { key: index, className: 'ls-tb-step ls-tb-step-' + step.status },
-                    h('span', { className: 'ls-tb-stepico' }, step.status === 'completed' ? '✓' : step.status === 'in_progress' ? '◐' : '○'),
-                    h('span', null, step.content),
-                  )),
-                  allSteps.length > 3
+                task.todos.length > 0
+                  ? h('div', { className: 'ls-tb-steps' },
+                      task.todos.map((step, index) => h('div', { key: index, className: 'ls-tb-step ls-tb-step-' + step.status },
+                        h('span', { className: 'ls-tb-stepico' }, step.status === 'completed' ? '✓' : step.status === 'in_progress' ? '◐' : '○'),
+                        h('span', null, step.content),
+                      )),
+                    )
+                  : null,
+                task.blockers.length > 0
+                  ? h('div', { className: 'ls-tb-blockers' },
+                      h('b', null, t('taskBlockers')),
+                      task.blockers.map((item, index) => h('span', { key: index }, item)),
+                    )
+                  : null,
+                h('div', { className: 'ls-tb-cdeliver' },
+                  h('span', { className: 'ls-tb-dlabel' }, t('taskDeliverables')),
+                  task.deliverables.length > 0
+                    ? h(React.Fragment, null,
+                        task.deliverables.map((file) => h('span', { key: file.path, className: 'ls-tb-file', title: file.path }, file.name)),
+                        h('button', {
+                          type: 'button',
+                          className: 'ls-tb-deliverbtn',
+                          onClick: (event) => { event.stopPropagation(); onRevealPath(task.deliverables[0].path); },
+                        }, '📂 ' + t('taskOpenFolder')),
+                      )
+                    : h('span', { className: 'ls-tb-nodeliver' }, t('taskNoDeliverables')),
+                ),
+                h('div', { className: 'ls-tb-cactions' },
+                  h('label', { className: 'ls-tb-move' },
+                    h('span', null, t('taskMoveTo')),
+                    h('select', {
+                      className: 'ls-tb-select',
+                      value: task.status,
+                      'aria-label': t('taskMoveTo'),
+                      onChange: (event) => {
+                        const nextStatus = event.target.value;
+                        if (nextStatus === task.status) return;
+                        onMoveTask(task.id, nextStatus);
+                        const label = t('task' + nextStatus[0].toUpperCase() + nextStatus.slice(1));
+                        showToast(t('taskMoved').replace('{status}', label));
+                      },
+                    }, TASK_COLUMNS.map((column) => h('option', { key: column.id, value: column.id }, t(column.label)))),
+                  ),
+                  h('span', { className: 'ls-tb-spacer' }),
+                  task.sessionId
+                    ? h('button', { type: 'button', className: 'ls-btn', onClick: (event) => { event.stopPropagation(); onOpenSource(task.sessionId); } }, t('taskOpenSourceSession'))
+                    : null,
+                  task.manual
+                    ? h('button', { type: 'button', className: 'ls-btn', onClick: (event) => { event.stopPropagation(); onStartTask(task); } }, t('taskStart'))
+                    : null,
+                  h('button', {
+                    type: 'button',
+                    className: 'ls-btn',
+                    onClick: (event) => { event.stopPropagation(); onCopy(taskSummary(task, t), task.id); },
+                  }, copied === task.id ? t('taskCopied') : t('taskCopySummary')),
+                  task.sessionId
                     ? h('button', {
                         type: 'button',
-                        className: 'ls-tb-more',
-                        onClick: () => setExpanded((current) => ({ ...current, [task.id]: !isExpanded })),
-                      }, isExpanded ? t('taskCollapse') : t('taskViewAll').replace('{n}', String(allSteps.length)))
+                        className: 'ls-btn',
+                        onClick: (event) => { event.stopPropagation(); onCopy(task.sessionId, 'session-' + task.id); },
+                      }, copied === 'session-' + task.id ? t('taskCopied') : t('taskOpenSource'))
                     : null,
-                )
-              : task.request
-                ? h('p', { className: 'ls-tb-request' }, task.request)
-                : null,
-            task.blockers.length > 0
-              ? h('div', { className: 'ls-tb-blockers' },
-                  h('b', null, t('taskBlockers')),
-                  task.blockers.map((item, index) => h('span', { key: index }, item)),
-                )
+                  task.manual && task.status === 'todo'
+                    ? h(React.Fragment, null,
+                        h('button', {
+                          type: 'button',
+                          className: 'ls-btn',
+                          onClick: (event) => {
+                            event.stopPropagation();
+                            setEditing({ task, title: task.title, content: task.content || task.title });
+                          },
+                        }, t('taskEdit')),
+                        h('button', {
+                          type: 'button',
+                          className: 'ls-btn ls-tb-danger',
+                          onClick: (event) => {
+                            event.stopPropagation();
+                            if (window.confirm(t('taskDeleteConfirm'))) onDeleteTask(task);
+                          },
+                        }, t('taskDelete')),
+                      )
+                    : null,
+                ),
+              )
+            : null,
+        );
+      };
+
+      const group = (column) => {
+        if (filter !== 'all' && filter !== column.id) return null;
+        const items = byStatus(column.id);
+        const isCollapsed = filter === 'all' && Boolean(collapsed[column.id]);
+        const limit = limits[column.id] || 5;
+        const shown = items.slice(0, limit);
+        const remaining = items.length - shown.length;
+        const latest = items[0];
+        return h('section', {
+          key: column.id,
+          className: 'ls-tb-group ls-tb-group-' + column.id + (isCollapsed ? ' ls-tb-group-collapsed' : '') + (drag && drag.over === column.id ? ' ls-tb-group-drop' : ''),
+          'data-task-status': column.id,
+        },
+          h('button', {
+            type: 'button',
+            className: 'ls-tb-grouphead',
+            'aria-expanded': !isCollapsed,
+            onClick: () => toggleGroup(column.id),
+          },
+            h('span', { className: 'ls-tb-coldot' }),
+            h('b', null, t(column.label)),
+            h('span', { className: 'ls-tb-colcount' }, String(items.length)),
+            latest
+              ? h('span', { className: 'ls-tb-group-latest' }, (latest.manual ? t('taskManualUpdated') : t('taskAiFeedback')) + ' ' + taskAgo(taskFeedbackAt(latest), t))
               : null,
-            h('div', { className: 'ls-tb-deliver' },
-              h('span', { className: 'ls-tb-dlabel' }, t('taskDeliverables')),
-              task.deliverables.length > 0
-                ? h(React.Fragment, null,
-                    task.deliverables.slice(0, 2).map((file) => h('span', { key: file.path, className: 'ls-tb-file', title: file.path }, file.name)),
-                    task.deliverables.length > 2 ? h('span', { className: 'ls-tb-file' }, '+' + (task.deliverables.length - 2)) : null,
-                    h('button', {
-                      type: 'button',
-                      className: 'ls-tb-deliverbtn',
-                      onClick: (event) => { event.stopPropagation(); setDetailId(task.id); },
-                    }, t('taskViewDeliverables') + ' · ' + task.deliverables.length),
-                  )
-                : h('span', { className: 'ls-tb-nodeliver' }, t('taskNoDeliverables')),
-            ),
-            task.manual && task.status === 'todo'
-              ? h('div', { className: 'ls-tb-manage' },
-                  h('button', {
-                    type: 'button',
-                    className: 'ls-tb-managebtn',
-                    onClick: (event) => {
-                      event.stopPropagation();
-                      setEditing({ task, title: task.title, content: task.content || task.title });
-                    },
-                  }, t('taskEdit')),
-                  h('button', {
-                    type: 'button',
-                    className: 'ls-tb-managebtn ls-tb-managebtn-danger',
-                    onClick: (event) => {
-                      event.stopPropagation();
-                      if (window.confirm(t('taskDeleteConfirm'))) onDeleteTask(task);
-                    },
-                  }, t('taskDelete')),
-                )
-              : null,
+            h('span', { className: 'ls-tb-groupchev', 'aria-hidden': 'true' }, '▾'),
           ),
+          isCollapsed
+            ? null
+            : h('div', { className: 'ls-tb-stack' },
+                shown.length > 0
+                  ? shown.map(card)
+                  : h('div', { className: 'ls-tb-colempty' }, (needle || filter !== 'all') ? t('taskNoMatch') : t('taskGroupEmpty')),
+                remaining > 0
+                  ? h('button', {
+                      type: 'button',
+                      className: 'ls-tb-morebtn',
+                      onClick: () => setLimits((current) => ({ ...current, [column.id]: items.length })),
+                    }, t('taskShowMoreItems').replace('{n}', String(remaining)))
+                  : (items.length > 5 && limit > 5
+                      ? h('button', {
+                          type: 'button',
+                          className: 'ls-tb-morebtn',
+                          onClick: () => setLimits((current) => ({ ...current, [column.id]: 5 })),
+                        }, t('taskCollapseItems'))
+                      : null),
+              ),
         );
       };
 
@@ -1766,16 +1996,23 @@ window.__ModuleLoader__.load({
               onClick: () => setCreating(blankCreating(defaultCwd)),
             }, '+ ' + t('taskNew')),
             h('button', { type: 'button', className: 'ls-btn ls-tb-refreshbtn', onClick: () => onReload(true) }, loading ? t('taskScanning') : '↻ ' + t('taskRefresh')),
-            h('div', { className: 'ls-tb-viewsw' },
-              viewButton('full', t('taskOpenFull'), onExpand, true),
-              viewButton('float', t('taskFloat'), onFloat, false),
+            h('button', {
+              type: 'button',
+              role: 'switch',
+              'aria-checked': Boolean(floatVisible),
+              className: 'ls-tb-floatswitch' + (floatVisible ? ' ls-tb-floatswitch-on' : ''),
+              title: t('taskFloatControlHint'),
+              onClick: onToggleFloat,
+            },
+              h('span', { className: 'ls-tb-switchtrack', 'aria-hidden': 'true' }, h('i', { className: 'ls-tb-switchthumb' })),
+              h('span', null, t('taskFloat')),
             ),
           ),
         ),
         h('div', { className: 'ls-tb-stats' },
-          h('span', { className: 'ls-tb-stat' }, t('taskReview'), h('b', null, String(counts.review))),
-          h('span', { className: 'ls-tb-stat ls-tb-stat-block' }, t('taskBlocked'), h('b', null, String(counts.blocked))),
+          h('span', { className: 'ls-tb-stat' }, t('taskTodo'), h('b', null, String(counts.todo))),
           h('span', { className: 'ls-tb-stat' }, t('taskDoing'), h('b', null, String(counts.doing))),
+          h('span', { className: 'ls-tb-stat ls-tb-stat-block' }, t('taskBlocked'), h('b', null, String(counts.blocked))),
           h('span', { className: 'ls-tb-stat' }, t('taskDone'), h('b', null, String(counts.done))),
           h('span', { className: 'ls-tb-scanned' }, t('taskScanned').replace('{n}', String(state.sessionCount || 0))),
         ),
@@ -1787,11 +2024,11 @@ window.__ModuleLoader__.load({
                   key: task.id,
                   type: 'button',
                   className: 'ls-tb-attitem ls-tb-att-' + task.status,
-                  onClick: () => openTask(task),
+                  onClick: () => openSourceOrStart(task),
                 },
                   h('span', { className: 'ls-tb-attdot' }),
                   h('b', null, task.title),
-                  h('span', null, t('task' + task.status[0].toUpperCase() + task.status.slice(1))),
+                  h('span', null, t('taskBlocked')),
                 ),
               ),
             )
@@ -1816,7 +2053,7 @@ window.__ModuleLoader__.load({
               )
             : null,
           h('div', { className: 'ls-tb-filters' },
-            ['all', 'review', 'blocked', 'doing', 'done'].map((value) =>
+            ['all', 'todo', 'doing', 'blocked', 'done'].map((value) =>
               h('button', {
                 key: value,
                 type: 'button',
@@ -1840,117 +2077,9 @@ window.__ModuleLoader__.load({
                   h('p', null, t('taskEmptyHint')),
                   h('button', { type: 'button', className: 'ls-btn', onClick: () => onReload(true) }, t('taskRefresh')),
                 )
-              : h('div', { className: 'ls-tb-board' },
-                  TASK_COLUMNS.map((column) => {
-                    const items = byStatus(column.id);
-                    const shownItems = column.id === 'done' ? items.slice(0, DONE_PREVIEW) : items;
-                    if (filter !== 'all' && filter !== column.id) return null;
-                    return h('div', {
-                      key: column.id,
-                      className: 'ls-tb-col ls-tb-col-' + column.id,
-                      onDragOver: (event) => {
-                        event.preventDefault();
-                        event.dataTransfer.dropEffect = 'move';
-                      },
-                      onDrop: (event) => {
-                        event.preventDefault();
-                        const taskId = event.dataTransfer.getData('text/plain');
-                        if (taskId) onMoveTask(taskId, column.id);
-                        setDragging('');
-                      },
-                    },
-                      h('div', { className: 'ls-tb-colhead' },
-                        h('span', { className: 'ls-tb-coldot' }),
-                        h('b', null, t(column.label)),
-                        h('span', { className: 'ls-tb-colcount' }, String(items.length)),
-                        column.id === 'done' && items.length > DONE_PREVIEW
-                          ? h('button', {
-                              type: 'button',
-                              className: 'ls-tb-doneheadbtn',
-                              onClick: openDone,
-                              title: t('taskViewAllDone'),
-                            }, t('taskViewAllDone'))
-                          : null,
-                      ),
-                      shownItems.length > 0
-                        ? shownItems.map(card)
-                        : h('div', { className: 'ls-tb-colempty' },
-                            column.id === 'todo' && !needle && filter === 'all'
-                              ? h('button', {
-                                  type: 'button',
-                                  className: 'ls-tb-coladd',
-                                  onClick: () => setCreating(blankCreating(defaultCwd)),
-                                }, '+ ' + t('taskNew'))
-                              : (needle || filter !== 'all' ? t('taskNoMatch') : '—'),
-                          ),
-                    );
-                  }),
-                ),
+              : h('div', { className: 'ls-tb-board' }, TASK_COLUMNS.map(group)),
         state.scannedAt
           ? h('p', { className: 'ls-tb-note' }, t('taskScanNote') + ' · ' + new Date(state.scannedAt).toLocaleTimeString())
-          : null,
-        doneOpen
-          ? h('div', {
-              className: 'ls-tb-done-backdrop',
-              onMouseDown: (event) => { if (event.target === event.currentTarget) setDoneOpen(false); },
-            },
-              h('section', { className: 'ls-tb-done-drawer' },
-                h('header', { className: 'ls-tb-done-head' },
-                  h('div', null,
-                    h('h3', null, t('taskDoneArchive')),
-                    h('span', null, doneTasks.length + ' · ' + t('taskDoneRecent')),
-                  ),
-                  h('button', { type: 'button', className: 'ls-tb-done-close', onClick: () => setDoneOpen(false), title: t('taskClose') }, '×'),
-                ),
-                h('div', { className: 'ls-tb-done-pager' },
-                  h('span', null, doneTasks.length + ' 条 · ' + donePageSafe + ' / ' + donePages),
-                  h('button', {
-                    type: 'button',
-                    className: 'ls-tb-done-pagebtn',
-                    disabled: donePageSafe <= 1,
-                    onClick: () => setDonePage((current) => Math.max(1, current - 1)),
-                  }, t('taskPagePrev')),
-                  h('button', {
-                    type: 'button',
-                    className: 'ls-tb-done-pagebtn',
-                    disabled: donePageSafe >= donePages,
-                    onClick: () => setDonePage((current) => Math.min(donePages, current + 1)),
-                  }, t('taskPageNext')),
-                ),
-                donePageItems.length > 0
-                  ? h('div', { className: 'ls-tb-done-list' }, donePageItems.map((task) =>
-                      h('article', {
-                        key: task.id,
-                        className: 'ls-tb-doneitem',
-                        onClick: () => { setDoneOpen(false); openTask(task); },
-                      },
-                        h('div', { className: 'ls-tb-doneitem-main' },
-                          h('h4', null, task.title),
-                          h('span', null, (task.updatedAt ? new Date(task.updatedAt).toLocaleString() : '') + (task.workspace ? ' · ' + task.workspace : '')),
-                        ),
-                        h('span', { className: 'ls-tb-doneitem-count' }, (task.deliverables || []).length > 0 ? t('taskDeliverables') + ' ' + task.deliverables.length : '—'),
-                      ),
-                    ))
-                  : h('p', { className: 'ls-tb-done-empty' }, t('taskNoMatch')),
-                donePages > 1
-                  ? h('footer', { className: 'ls-tb-done-foot' },
-                      h('button', {
-                        type: 'button',
-                        className: 'ls-btn',
-                        disabled: donePageSafe <= 1,
-                        onClick: () => setDonePage((current) => Math.max(1, current - 1)),
-                      }, t('taskPagePrev')),
-                      h('span', null, donePageSafe + ' / ' + donePages),
-                      h('button', {
-                        type: 'button',
-                        className: 'ls-btn',
-                        disabled: donePageSafe >= donePages,
-                        onClick: () => setDonePage((current) => Math.min(donePages, current + 1)),
-                      }, t('taskPageNext')),
-                    )
-                  : null,
-              ),
-            )
           : null,
         creating
           ? h('div', {
@@ -1969,8 +2098,8 @@ window.__ModuleLoader__.load({
                       if (!creating.at) return;
                       const when = new Date(creating.at);
                       if (Number.isNaN(when.getTime()) || when.getTime() <= Date.now()) {
-                        setTaskToast(t('taskSchedulePast'));
-                        window.setTimeout(() => setTaskToast(''), 2200);
+                        setToast(t('taskSchedulePast'));
+                        window.setTimeout(() => setToast(''), 2200);
                         return;
                       }
                       schedule = {
@@ -2133,138 +2262,24 @@ window.__ModuleLoader__.load({
               ),
             )
           : null,
-        detail
-          ? h(
-              'div',
-              {
-                className: 'ls-tb-detail-backdrop',
-                onMouseDown: (event) => {
-                  if (event.target === event.currentTarget) setDetailId('');
-                },
-              },
-              h(
-                'aside',
-                { className: 'ls-tb-detail', onMouseDown: (event) => event.stopPropagation() },
-                h('header', { className: 'ls-tb-detail-head' },
-                  h('div', null,
-                    h('p', { className: 'ls-eyebrow' }, 'TASK / DETAIL'),
-                    h('h3', { className: 'ls-tb-detail-title' }, detail.title),
-                    h('p', { className: 'ls-tb-detail-meta' },
-                      h('span', { className: 'ls-tb-status ls-tb-status-' + detail.status }, t('task' + detail.status[0].toUpperCase() + detail.status.slice(1))),
-                      detail.workspace ? h('span', null, detail.workspace) : null,
-                      h('span', null, taskAgo(detail.updatedAt, t)),
-                    ),
-                  ),
-                  h('button', {
-                    type: 'button',
-                    className: 'ls-tb-close',
-                    onClick: () => setDetailId(''),
-                    'aria-label': t('taskClose'),
-                  }, '×'),
-                ),
-                h('section', { className: 'ls-tb-detail-block' },
-                  h('h4', null, t('taskGoal')),
-                  h('p', { className: 'ls-tb-detail-text' }, detail.request || detail.title),
-                ),
-                h('section', { className: 'ls-tb-detail-block' },
-                  h('h4', null, t('taskAcceptance')),
-                  h('p', { className: 'ls-tb-detail-hint' }, t('taskAcceptanceHint')),
-                  h('div', { className: 'ls-tb-check' },
-                    h('span', { className: 'ls-tb-checkico' + (detail.total > 0 && detail.completed === detail.total ? ' ls-tb-checkico-ok' : '') }, detail.total > 0 && detail.completed === detail.total ? '✓' : '○'),
-                    h('span', null, t('taskSteps') + ' ' + detail.completed + '/' + detail.total),
-                  ),
-                  h('div', { className: 'ls-tb-check' },
-                    h('span', { className: 'ls-tb-checkico' + (detail.deliverables.length > 0 ? ' ls-tb-checkico-ok' : '') }, detail.deliverables.length > 0 ? '✓' : '○'),
-                    h('span', null, t('taskDeliverables') + ' ' + detail.deliverables.length),
-                  ),
-                  h('div', { className: 'ls-tb-check' },
-                    h('span', { className: 'ls-tb-checkico' + (detail.blockers.length === 0 ? ' ls-tb-checkico-ok' : '') }, detail.blockers.length === 0 ? '✓' : '○'),
-                    h('span', null, t('taskBlockers') + ' ' + detail.blockers.length),
-                  ),
-                  detail.blockers.length > 0
-                    ? h('div', { className: 'ls-tb-blockers' }, detail.blockers.map((item, index) => h('span', { key: index }, item)))
-                    : null,
-                ),
-                h('section', { className: 'ls-tb-detail-block' },
-                  h('div', { className: 'ls-tb-detail-blockhead' },
-                    h('h4', null, t('taskMainDeliverable')),
-                    detail.deliverables.length > 0
-                      ? h('button', {
-                          type: 'button',
-                          className: 'ls-tb-folderbtn',
-                          onClick: () => onRevealPath(detail.deliverables[0].path),
-                        }, '📂 ' + t('taskOpenFolder'))
-                      : null,
-                  ),
-                  detail.deliverables.length > 0
-                    ? h('div', { className: 'ls-tb-detail-files' },
-                        detail.deliverables.map((file) =>
-                          h('button', {
-                            key: file.path,
-                            type: 'button',
-                            className: 'ls-tb-detail-file',
-                            title: t('taskCopySummary'),
-                            onClick: () => onCopy(file.path, 'file-' + file.path),
-                          },
-                            h('b', null, file.name),
-                            h('span', null, file.path),
-                            h('i', null, copied === 'file-' + file.path ? t('taskCopied') : '⧉'),
-                          ),
-                        ),
-                      )
-                    : h('p', { className: 'ls-tb-detail-hint' }, t('taskNoDeliverables')),
-                ),
-                h('section', { className: 'ls-tb-detail-block' },
-                  h('h4', null, t('taskSource')),
-                  h('div', { className: 'ls-tb-source' },
-                    h('span', null, t('taskWorkspace') + '：' + (detail.cwd || detail.workspace || '—')),
-                    h('span', null, t('taskSourceSession') + '：' + (detail.sessionId || '—')),
-                  ),
-                  detail.sessionId
-                    ? h('button', {
-                        type: 'button',
-                        className: 'ls-tb-detail-copy',
-                        onClick: () => onCopy(detail.sessionId, 'session-' + detail.id),
-                      }, copied === 'session-' + detail.id ? t('taskCopied') : t('taskOpenSource'))
-                    : null,
-                ),
-                detail.todos.length > 0
-                  ? h('section', { className: 'ls-tb-detail-block' },
-                      h('h4', null, t('taskSteps')),
-                      h('div', { className: 'ls-tb-detail-steps' },
-                        detail.todos.map((step, index) =>
-                          h('div', { key: index, className: 'ls-tb-step ls-tb-step-' + step.status },
-                            h('span', { className: 'ls-tb-stepico' }, step.status === 'completed' ? '✓' : step.status === 'in_progress' ? '◐' : '○'),
-                            h('span', null, step.content),
-                          ),
-                        ),
-                      ),
-                    )
-                  : null,
-                h('footer', { className: 'ls-tb-detail-foot' },
-                  detail.sessionId
-                    ? h('button', { type: 'button', className: 'ls-btn', onClick: () => onOpenSource(detail.sessionId) }, t('taskOpenSourceSession'))
-                    : null,
-                  h('button', {
-                    type: 'button',
-                    className: 'ls-btn ls-btn-primary',
-                    disabled: detail.status === 'done' && detail.accepted,
-                    onClick: () => { onAccept(detail); setDetailId(''); },
-                  }, detail.status === 'done' && detail.accepted ? t('taskAccepted') : t('taskAccept')),
-                ),
-              ),
+        drag && drag.task
+          ? h('div', { className: 'ls-tb-ghost', style: { left: (drag.x + 14) + 'px', top: (drag.y + 14) + 'px' } },
+              h('span', { className: 'ls-tb-cgrip', 'aria-hidden': 'true' }, '⋮⋮'),
+              h('span', null, drag.task.title),
+              drag.over ? h('em', null, t('task' + drag.over[0].toUpperCase() + drag.over.slice(1))) : null,
             )
           : null,
+        toast ? h('div', { className: 'ls-tb-toast' }, toast) : null,
       );
     }
 
     const GLOBAL_TASK_STYLES = `
-.ls-gt{position:fixed;right:22px;bottom:124px;z-index:20;display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none}
+.ls-gt{position:fixed;z-index:20;display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none}
 .ls-gt-pill{pointer-events:auto;display:flex;align-items:center;gap:6px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-label-primary);color:var(--dsw-alias-bg-base);border-radius:999px;padding:7px 11px;font:inherit;font-size:11px;line-height:1;cursor:grab;touch-action:none;user-select:none;box-shadow:0 8px 26px rgba(0,0,0,.22)}
 .ls-gt-pill:hover{transform:translateY(-1px)}
 .ls-gt-pillicon{font-size:12px;line-height:1}
 .ls-gt-pill b{min-width:16px;height:16px;border-radius:999px;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);font-size:9px;line-height:16px;text-align:center;padding:0 4px}
-.ls-gt-panel{pointer-events:auto;width:min(350px,calc(100vw - 28px));max-height:min(72vh,600px);overflow:auto;border:1px solid var(--dsw-alias-border-l2);border-radius:14px;background:var(--dsw-alias-bg-base);box-shadow:0 18px 50px rgba(0,0,0,.28);padding:10px}
+.ls-gt-panel{pointer-events:auto;width:min(350px,calc(100vw - 28px));overflow:auto;border:1px solid var(--dsw-alias-border-l2);border-radius:14px;background:var(--dsw-alias-bg-base);box-shadow:0 18px 50px rgba(0,0,0,.28);padding:10px}
 .ls-gt-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:2px 3px 8px;cursor:grab;touch-action:none;user-select:none}
 .ls-gt-head-dragging{cursor:grabbing}
 .ls-gt-title{display:flex;align-items:flex-start;gap:7px;min-width:0}
@@ -2274,13 +2289,13 @@ window.__ModuleLoader__.load({
 .ls-gt-actions{display:flex;gap:2px}
 .ls-gt-refresh,.ls-gt-close{appearance:none;border:0;background:none;color:var(--dsw-alias-label-secondary);font:inherit;font-size:13px;line-height:1;padding:4px;cursor:pointer}
 .ls-gt-refresh:hover,.ls-gt-close:hover{color:var(--dsw-alias-label-primary)}
-.ls-gt-row{display:flex;border-top:1px solid var(--dsw-alias-border-l1);padding:8px 0;gap:6px;cursor:pointer;border-radius:6px}
+.ls-gt-group{border-top:1px solid var(--dsw-alias-border-l1);padding:6px 0 2px}
+.ls-gt-grouphead{display:flex;align-items:center;gap:5px;padding:3px 2px;font-size:9px;color:var(--dsw-alias-label-secondary);cursor:pointer;user-select:none;background:none;border:0;width:100%;text-align:left;font-family:inherit}
+.ls-gt-grouphead b{color:var(--dsw-alias-label-primary);font-size:10px;font-weight:550}
+.ls-gt-grouphead i{margin-left:auto;font-style:normal}
+.ls-gt-row{display:flex;padding:7px 4px;gap:6px;cursor:pointer;border-radius:6px}
 .ls-gt-row:hover{background:var(--dsw-alias-bg-layer-1)}
-.ls-gt-rail{display:flex;flex-direction:column;gap:2px;width:22px;flex:none}
-.ls-gt-act{appearance:none;border:0;background:none;color:var(--dsw-alias-label-secondary);font:inherit;font-size:11px;line-height:1;padding:3px 1px;border-radius:4px;cursor:pointer;text-align:center}
-.ls-gt-act:hover{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary)}
-.ls-gt-act:disabled{opacity:.4;cursor:default}
-.ls-gt-act-accept:hover{color:var(--dsw-alias-state-success-primary)}
+.ls-gt-row+.ls-gt-row{border-top:1px solid var(--dsw-alias-border-l1)}
 .ls-gt-body{min-width:0;flex:1}
 .ls-gt-body h4{margin:0 0 2px;font-size:11px;font-weight:520;line-height:1.35;color:var(--dsw-alias-label-primary);overflow-wrap:anywhere}
 .ls-gt-meta{display:flex;gap:4px;flex-wrap:wrap;align-items:center;font-size:8.5px;color:var(--dsw-alias-label-secondary)}
@@ -2292,13 +2307,14 @@ window.__ModuleLoader__.load({
 .ls-gt-empty,.ls-gt-error{font-size:10px;line-height:1.5;color:var(--dsw-alias-label-secondary);padding:12px 4px;margin:0}
 .ls-gt-footer{display:flex;justify-content:space-between;gap:6px;border-top:1px solid var(--dsw-alias-border-l1);padding:7px 3px 0;font-size:8px;color:var(--dsw-alias-label-secondary)}
 .ls-gt .ls-tb-status{font-size:8.5px;border-radius:999px;padding:1px 5px;border:1px solid currentColor}
-.ls-gt .ls-tb-status-blocked{color:var(--dsw-alias-state-error-primary)}.ls-gt .ls-tb-status-review{color:var(--dsw-alias-state-warn-primary)}.ls-gt .ls-tb-status-doing{color:var(--dsw-alias-brand-primary)}.ls-gt .ls-tb-status-done{color:var(--dsw-alias-state-success-primary)}.ls-gt .ls-tb-status-todo{color:var(--dsw-alias-label-secondary)}
-@media (max-width:560px){.ls-gt{right:12px;bottom:112px}.ls-gt-panel{max-height:62vh}}
+.ls-gt .ls-tb-status-blocked{color:var(--dsw-alias-state-error-primary)}.ls-gt .ls-tb-status-doing{color:var(--dsw-alias-brand-primary)}.ls-gt .ls-tb-status-done{color:var(--dsw-alias-state-success-primary)}.ls-gt .ls-tb-status-todo{color:var(--dsw-alias-label-secondary)}
+@media (max-width:560px){.ls-gt-panel{max-height:62vh}}
 `;
     function GlobalTaskDock(props) {
       const { t, openSource, startTask } = props;
+      const [visible, setFloatVisible] = useFloatVisible();
       const [open, setOpen] = useState(() => {
-        try { return window.localStorage.getItem(FLOAT_OPEN_KEY) === '1'; } catch { return false; }
+        try { return window.localStorage.getItem(FLOAT_PANEL_KEY) === '1'; } catch { return false; }
       });
       const [tasks, setTasks] = useState([]);
       const [overrides, setOverrides] = useState(readTaskOverrides);
@@ -2310,14 +2326,29 @@ window.__ModuleLoader__.load({
       const suppressClickRef = useRef(0);
       const [pos, setPos] = useState(readFloatPos);
       const [dragging, setDragging] = useState(false);
+      const [groupsClosed, setGroupsClosed] = useState(() => {
+        try { return JSON.parse(window.localStorage.getItem(FLOAT_GROUPS_KEY) || '{}') || {}; } catch { return {}; }
+      });
 
-      const clampFloat = (x, y) => {
+      // Bottom-right anchored: x/y is the bottom-right corner of the whole dock.
+      // Expanding grows up and to the left; collapsing keeps the pill at the
+      // same bottom-right corner instead of snapping to the top-left.
+      const pillSize = () => {
+        const pill = dockRef.current ? dockRef.current.querySelector('.ls-gt-pill') : null;
+        const rect = pill ? pill.getBoundingClientRect() : null;
+        return { width: rect ? rect.width : 96, height: rect ? rect.height : 32 };
+      };
+
+      const clampFloat = (x, y, opened) => {
         const rect = dockRef.current ? dockRef.current.getBoundingClientRect() : null;
-        const width = Math.max(120, rect ? rect.width : 350);
-        const height = Math.max(60, rect ? rect.height : 220);
+        const pill = pillSize();
+        const width = opened && rect ? Math.max(rect.width, 200) : pill.width;
+        const height = opened && rect ? Math.max(rect.height, 120) : pill.height;
+        const maxX = Math.max(width + 8, window.innerWidth - 8);
+        const maxY = Math.max(height + 8, window.innerHeight - 8);
         return {
-          x: Math.max(8, Math.min(x, Math.max(8, window.innerWidth - width - 8))),
-          y: Math.max(8, Math.min(y, Math.max(8, window.innerHeight - height - 8))),
+          x: Math.min(Math.max(x, width + 8), maxX),
+          y: Math.min(Math.max(y, height + 8), maxY),
         };
       };
 
@@ -2328,8 +2359,8 @@ window.__ModuleLoader__.load({
         if (!node) return;
         const rect = node.getBoundingClientRect();
         dragRef.current = {
-          dx: event.clientX - rect.left,
-          dy: event.clientY - rect.top,
+          dx: rect.right - event.clientX,
+          dy: rect.bottom - event.clientY,
           sx: event.clientX,
           sy: event.clientY,
           moved: false,
@@ -2343,7 +2374,7 @@ window.__ModuleLoader__.load({
         if (!dragRef.current) return;
         const drag = dragRef.current;
         if (Math.abs(event.clientX - drag.sx) > 3 || Math.abs(event.clientY - drag.sy) > 3) drag.moved = true;
-        setPos(clampFloat(event.clientX - drag.dx, event.clientY - drag.dy));
+        setPos(clampFloat(event.clientX + drag.dx, event.clientY + drag.dy, open));
       };
 
       const endDrag = () => {
@@ -2364,27 +2395,27 @@ window.__ModuleLoader__.load({
       };
 
       useEffect(() => {
-        if (!open) return;
+        if (!visible || !open) return;
         setPos((current) => {
           if (!current) return current;
-          const next = clampFloat(current.x, current.y);
+          const next = clampFloat(current.x, current.y, true);
           if (next.x !== current.x || next.y !== current.y) writeFloatPos(next);
           return next;
         });
-      }, [open]);
+      }, [visible, open]);
 
       useEffect(() => {
         const onResize = () => {
           setPos((current) => {
             if (!current) return current;
-            const next = clampFloat(current.x, current.y);
+            const next = clampFloat(current.x, current.y, open);
             writeFloatPos(next);
             return next;
           });
         };
         window.addEventListener('resize', onResize);
         return () => window.removeEventListener('resize', onResize);
-      }, []);
+      }, [open]);
 
       const load = useCallback(async () => {
         setLoading(true);
@@ -2404,24 +2435,30 @@ window.__ModuleLoader__.load({
       }, []);
 
       useEffect(() => {
+        if (!visible) return undefined;
         void load();
         const timer = window.setInterval(() => void load(), 30000);
         const sync = () => {
-          setOverrides(readTaskOverrides());
-          setManual(readManualTasks());
-        };
-        const openFloat = () => {
-          try { window.localStorage.setItem(FLOAT_OPEN_KEY, '1'); } catch {}
-          setOpen(true);
+          const nextOverrides = readTaskOverrides();
+          setOverrides((current) => (JSON.stringify(current) === JSON.stringify(nextOverrides) ? current : nextOverrides));
+          const nextManual = readManualTasks();
+          setManual((current) => (JSON.stringify(current) === JSON.stringify(nextManual) ? current : nextManual));
         };
         window.addEventListener(TASK_EVENT, sync);
-        window.addEventListener('loonggg-skills:open-float', openFloat);
         return () => {
           window.clearInterval(timer);
           window.removeEventListener(TASK_EVENT, sync);
-          window.removeEventListener('loonggg-skills:open-float', openFloat);
         };
-      }, [load]);
+      }, [load, visible]);
+
+      useEffect(() => {
+        try {
+          if (open) window.localStorage.setItem(FLOAT_PANEL_KEY, '1');
+          else window.localStorage.removeItem(FLOAT_PANEL_KEY);
+        } catch {}
+      }, [open]);
+
+      if (!visible) return null;
 
       const linkedManualIds = new Set(tasks.map((task) => task.manualId).filter(Boolean));
       const linkedManualTitles = new Set(tasks.filter((task) => task.manualId).map((task) => String(task.manualTitle || task.title || '').trim()).filter(Boolean));
@@ -2434,48 +2471,39 @@ window.__ModuleLoader__.load({
         return {
           ...task,
           boardKey: key,
-          status: override.accepted ? 'done' : override.status || task.status,
-          accepted: Boolean(override.accepted) || override.status === 'done',
+          status: normalizeTaskStatus(override.status || (override.accepted ? 'done' : task.status)),
+          accepted: false,
+          feedbackAt: taskFeedbackAt(task),
         };
       });
       const counts = taskCounts(merged);
-      const attention = merged
-        .filter((task) => task.status === 'review' || task.status === 'blocked' || task.status === 'doing')
-        .sort((a, b) => (a.status === 'review' ? -1 : a.status === 'blocked' ? -0.5 : 0) - (b.status === 'review' ? -1 : b.status === 'blocked' ? -0.5 : 0))
-        .slice(0, 5);
-      const openCount = counts.review + counts.blocked;
+      const attentionCount = counts.blocked + counts.doing + counts.todo;
 
-      const accept = (task) => {
-        const key = task.boardKey || task.sessionId;
-        const next = { ...readTaskOverrides(), [key]: { ...(readTaskOverrides()[key] || {}), accepted: true, acceptedAt: Date.now() } };
-        setOverrides(next);
-        writeTaskOverrides(next);
+      const openTask = (task) => {
+        if (task.sessionId) openSource(task.sessionId);
+        else if (task.manual) startTask(task);
+      };
+
+      const toggleGroup = (status) => {
+        setGroupsClosed((current) => {
+          const next = { ...current, [status]: !current[status] };
+          try { window.localStorage.setItem(FLOAT_GROUPS_KEY, JSON.stringify(next)); } catch {}
+          return next;
+        });
       };
 
       const row = (task) =>
         h('article', {
           key: task.id,
           className: 'ls-gt-row ls-gt-row-' + task.status,
-          onClick: () => {
-            if (task.sessionId) openSource(task.sessionId);
-            else if (task.manual) startTask(task);
-          },
+          onClick: () => openTask(task),
         },
-          h('div', { className: 'ls-gt-rail' },
-            h('button', {
-              type: 'button',
-              className: 'ls-gt-act ls-gt-act-accept',
-              title: t('taskAccept'),
-              disabled: task.accepted,
-              onClick: (event) => { event.stopPropagation(); accept(task); },
-            }, '✓'),
-          ),
           h('div', { className: 'ls-gt-body' },
             h('h4', null, task.title),
             h('div', { className: 'ls-gt-meta' },
               h('span', { className: 'ls-tb-status ls-tb-status-' + task.status }, t('task' + task.status[0].toUpperCase() + task.status.slice(1))),
               task.workspace ? h('span', null, task.workspace) : null,
-              h('span', null, taskAgo(task.updatedAt, t)),
+              h('span', null, (task.manual ? t('taskManualUpdated') : t('taskAiFeedback')) + ' ' + taskAgo(task.feedbackAt, t)),
             ),
             task.blockers && task.blockers.length ? h('p', { className: 'ls-gt-block' }, task.blockers[0]) : null,
             h('div', { className: 'ls-gt-foot' },
@@ -2487,8 +2515,28 @@ window.__ModuleLoader__.load({
           ),
         );
 
-      const dockStyle = pos
-        ? { left: pos.x + 'px', top: pos.y + 'px', right: 'auto', bottom: 'auto' }
+      const group = (status) => {
+        const items = merged.filter((task) => task.status === status).sort((a, b) => taskFeedbackAt(b) - taskFeedbackAt(a));
+        if (items.length === 0) return null;
+        const closed = Boolean(groupsClosed[status]);
+        return h('div', { key: status, className: 'ls-gt-group' },
+          h('button', { type: 'button', className: 'ls-gt-grouphead', onClick: () => toggleGroup(status) },
+            h('b', null, t('task' + status[0].toUpperCase() + status.slice(1))),
+            h('i', null, closed ? '▸ ' + items.length : '▾ ' + items.length),
+          ),
+          closed ? null : items.slice(0, 5).map(row),
+        );
+      };
+
+      const anchor = pos || { x: window.innerWidth - 22, y: window.innerHeight - 124 };
+      const dockStyle = {
+        right: Math.max(8, window.innerWidth - anchor.x) + 'px',
+        bottom: Math.max(8, window.innerHeight - anchor.y) + 'px',
+        left: 'auto',
+        top: 'auto',
+      };
+      const panelStyle = open
+        ? { maxHeight: Math.max(120, Math.min(600, window.innerHeight * 0.72, anchor.y - 52)) + 'px' }
         : undefined;
 
       return h('div', {
@@ -2500,20 +2548,8 @@ window.__ModuleLoader__.load({
         open
           ? h('section', {
               className: 'ls-gt-panel',
+              style: panelStyle,
               'aria-label': t('taskBoard'),
-              onPointerDown: (event) => {
-                if (event.target && event.target.closest && event.target.closest('button,a,input,textarea,select,.ls-gt-head')) return;
-                beginDrag(event, false);
-              },
-              onPointerMove: moveDrag,
-              onPointerUp: endDrag,
-              onPointerCancel: endDrag,
-              onClickCapture: (event) => {
-                if (Date.now() >= suppressClickRef.current) return;
-                if (event.target && event.target.closest && event.target.closest('button,a,input,textarea,select')) return;
-                event.preventDefault();
-                event.stopPropagation();
-              },
             },
               h('header', {
                 className: 'ls-gt-head' + (dragging ? ' ls-gt-head-dragging' : ''),
@@ -2528,20 +2564,19 @@ window.__ModuleLoader__.load({
                   h('span', { className: 'ls-gt-grip', 'aria-hidden': 'true' }),
                   h('div', null,
                     h('b', null, t('taskBoard')),
-                    h('span', null, t('taskReview') + ' ' + counts.review + ' · ' + t('taskBlocked') + ' ' + counts.blocked),
+                    h('span', null, t('taskBlocked') + ' ' + counts.blocked + ' · ' + t('taskDoing') + ' ' + counts.doing),
                   ),
                 ),
                 h('div', { className: 'ls-gt-actions' },
-                  h('span', { className: 'ls-gt-dragbadge' }, t('taskFloatDrag')),
                   h('button', { type: 'button', className: 'ls-gt-refresh', onClick: () => void load(), title: t('taskRefresh') }, loading ? '…' : '↻'),
-                  h('button', { type: 'button', className: 'ls-gt-close', onClick: () => { try { window.localStorage.removeItem(FLOAT_OPEN_KEY); } catch {} setOpen(false); }, title: t('taskClose') }, '×'),
+                  h('button', { type: 'button', className: 'ls-gt-close', onClick: () => setOpen(false), title: t('taskClose') }, '×'),
                 ),
               ),
               error
                 ? h('p', { className: 'ls-gt-error' }, error)
-                : attention.length > 0
-                  ? attention.map(row)
-                  : h('p', { className: 'ls-gt-empty' }, t('taskNoAttention')),
+                : attentionCount === 0
+                  ? h('p', { className: 'ls-gt-empty' }, t('taskNoAttention'))
+                  : h(React.Fragment, null, ['blocked', 'doing', 'todo'].map(group)),
               h('footer', { className: 'ls-gt-footer' },
                 h('span', null, t('taskFloatDragHint')),
                 h('span', null, t('taskAuto')),
@@ -2557,18 +2592,14 @@ window.__ModuleLoader__.load({
           onPointerCancel: endDrag,
           onClick: () => {
             if (Date.now() < suppressClickRef.current) return;
-            setOpen((current) => {
-              const next = !current;
-              try { if (next) window.localStorage.setItem(FLOAT_OPEN_KEY, '1'); else window.localStorage.removeItem(FLOAT_OPEN_KEY); } catch {}
-              return next;
-            });
+            setOpen((current) => !current);
           },
           'aria-expanded': open,
           'aria-label': t('taskBoard'),
         },
           h('span', { className: 'ls-gt-pillicon' }, '▦'),
           h('span', null, t('tabTasks')),
-          openCount > 0 ? h('b', null, String(openCount)) : null,
+          attentionCount > 0 ? h('b', null, String(attentionCount)) : null,
         ),
       );
     }
@@ -3351,7 +3382,7 @@ window.__ModuleLoader__.load({
     }
 
     function Panel(props) {
-      const { t, openSession, openSource, onFloat } = props;
+      const { t, openSession, openSource } = props;
       const [query, setQuery] = useState('');
       const [category, setCategory] = useState('pinned');
       const [pinned, setPinned] = useState(readPinned);
@@ -3378,6 +3409,7 @@ window.__ModuleLoader__.load({
       const [resultId, setResultId] = useState('');
       const [deleting, setDeleting] = useState('');
       const [actionError, setActionError] = useState('');
+      const [floatVisible, setFloatVisible] = useFloatVisible();
 
       const loadTasks = useCallback(async (force) => {
         setTaskLoading(true);
@@ -3432,11 +3464,15 @@ window.__ModuleLoader__.load({
 
       useEffect(() => {
         const sync = () => {
-          setTaskOverrides(readTaskOverrides());
-          setManualTasks(readManualTasks());
+          const nextOverrides = readTaskOverrides();
+          setTaskOverrides((current) => (JSON.stringify(current) === JSON.stringify(nextOverrides) ? current : nextOverrides));
+          const nextManual = readManualTasks();
+          setManualTasks((current) => (JSON.stringify(current) === JSON.stringify(nextManual) ? current : nextManual));
         };
         window.addEventListener(TASK_EVENT, sync);
-        return () => window.removeEventListener(TASK_EVENT, sync);
+        return () => {
+          window.removeEventListener(TASK_EVENT, sync);
+        };
       }, []);
 
       useEffect(() => {
@@ -3469,26 +3505,13 @@ window.__ModuleLoader__.load({
             return {
               ...task,
               boardKey: key,
-              status: override.accepted ? 'done' : override.status || task.status,
-              accepted: Boolean(override.accepted) || override.status === 'done',
-              acceptedAt: override.acceptedAt || task.acceptedAt || undefined,
+              status: normalizeTaskStatus(override.status || (override.accepted ? 'done' : task.status)),
+              accepted: false,
               priority: override.priority || task.priority || 'P2',
             };
           });
       }, [taskState.tasks, manualTasks, taskOverrides]);
       const taskStats = useMemo(() => taskCounts(boardTasks), [boardTasks]);
-
-      const acceptTask = useCallback(
-        (task) => {
-          setTaskOverrides((current) => ({
-            ...current,
-            [task.boardKey || task.sessionId]: { ...(current[task.boardKey || task.sessionId] || {}), accepted: true, acceptedAt: Date.now() },
-          }));
-          setTaskToast(t('taskAcceptedToast'));
-          window.setTimeout(() => setTaskToast(''), 1800);
-        },
-        [t],
-      );
 
       const moveTask = useCallback(
         (taskId, status) => {
@@ -3559,6 +3582,10 @@ window.__ModuleLoader__.load({
         },
         [t],
       );
+
+      const toggleFloat = useCallback(() => {
+        setFloatVisible(!floatVisible);
+      }, [floatVisible, setFloatVisible]);
 
       const startStorm = useCallback(async (topic) => {
         const clean = String(topic || '').trim();
@@ -3648,7 +3675,6 @@ window.__ModuleLoader__.load({
         error: taskError,
         loading: taskLoading,
         onReload: loadTasks,
-        onAccept: acceptTask,
         onOpenSource: openSource,
         onStartTask: startManualTask,
         onRevealPath: revealPath,
@@ -3658,6 +3684,8 @@ window.__ModuleLoader__.load({
         onAddTask: addTask,
         onCopy: copy,
         copied,
+        floatVisible,
+        onToggleFloat: toggleFloat,
       };
 
       const togglePin = useCallback((id) => {
@@ -3965,11 +3993,7 @@ window.__ModuleLoader__.load({
                   onPage: (nextPage) => void loadResults(false, nextPage),
                 })
               : tab === 'tasks'
-                ? h(TaskBoard, {
-                    ...taskBoardProps,
-                    onExpand: () => {},
-                    onFloat,
-                  })
+                ? h(TaskBoard, { ...taskBoardProps })
               : tab === 'storm'
                 ? h(StormView, {
                     t,
@@ -4478,23 +4502,11 @@ window.__ModuleLoader__.load({
 .ls-tb-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 .ls-tb-refreshbtn{height:32px;padding:0 12px;font-size:11px;font-weight:500;background:var(--dsw-alias-bg-base);border:1px solid var(--dsw-alias-border-l2);color:var(--dsw-alias-label-primary)}
 .ls-tb-refreshbtn:hover{background:var(--dsw-alias-bg-layer-1);border-color:var(--dsw-alias-label-primary);color:var(--dsw-alias-label-primary)}
-.ls-tb-viewsw{display:flex;align-items:center;height:32px;border:1px solid var(--dsw-alias-border-l2);border-radius:9px;overflow:hidden;background:var(--dsw-alias-bg-base)}
-.ls-tb-viewbtn{appearance:none;border:0;background:none;color:var(--dsw-alias-label-primary);font:inherit;font-size:10.5px;height:100%;padding:0 10px;cursor:pointer;transition:background-color .16s ease,color .16s ease,opacity .16s ease}
-.ls-tb-viewbtn+.ls-tb-viewbtn{border-left:1px solid var(--dsw-alias-border-l1)}
-.ls-tb-viewbtn:not(.ls-tb-viewbtn-on):hover{background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary)}
-.ls-tb-viewbtn-on{background:var(--dsw-alias-label-primary);color:var(--dsw-alias-bg-base);font-weight:600}
-.ls-tb-viewbtn-on:hover{background:var(--dsw-alias-label-primary);color:var(--dsw-alias-bg-base);opacity:.86}
-.ls-tb-close{appearance:none;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-secondary);width:28px;height:28px;border-radius:50%;font-size:18px;line-height:1;cursor:pointer}
 .ls-tb-stats{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 .ls-tb-stat{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);border-radius:999px;padding:4px 9px;font-size:10.5px;color:var(--dsw-alias-label-secondary)}
 .ls-tb-stat b{font-size:12px;font-weight:600;color:var(--dsw-alias-label-primary)}
 .ls-tb-stat-block b{color:var(--dsw-alias-state-error-primary)}
 .ls-tb-scanned{margin-left:auto;font-size:10px;color:var(--dsw-alias-label-secondary)}
-.ls-tb-focus{display:flex;align-items:center;gap:10px;padding:10px 13px;border:1px solid var(--dsw-alias-border-l1);border-radius:12px;background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 80%,transparent);min-width:0}
-.ls-tb-focuslabel{font-size:9px;letter-spacing:.13em;text-transform:uppercase;color:var(--dsw-alias-label-secondary);flex:none}
-.ls-tb-focus b{font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.ls-tb-focusmeta{font-size:10px;color:var(--dsw-alias-label-secondary);flex:none}
-.ls-tb-focusbtn{margin-left:auto;appearance:none;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-base);border-radius:7px;padding:4px 8px;font:inherit;font-size:10px;cursor:pointer;flex:none}
 .ls-tb-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .ls-tb-search{flex:1;min-width:200px}
 .ls-tb-filters{display:flex;gap:4px;flex-wrap:wrap}
@@ -4509,25 +4521,10 @@ window.__ModuleLoader__.load({
 .ls-tb-card{display:flex;gap:0;border:1px solid var(--dsw-alias-border-l1);border-radius:11px;background:var(--dsw-alias-bg-base);overflow:hidden;transition:border-color .15s ease,transform .15s ease;cursor:pointer}
 .ls-tb-card:hover{border-color:var(--dsw-alias-border-l2);transform:translateY(-1px)}
 .ls-tb-card-blocked{border-left:2px solid var(--dsw-alias-state-error-primary)}.ls-tb-card-review{border-left:2px solid var(--dsw-alias-state-warn-primary)}.ls-tb-card-doing{border-left:2px solid var(--dsw-alias-brand-primary)}.ls-tb-card-done{opacity:.82}
-.ls-tb-rail{display:flex;flex-direction:column;gap:1px;padding:6px 4px;border-right:1px solid var(--dsw-alias-border-l1);background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 55%,transparent);flex:none;width:31px}
-.ls-tb-act{appearance:none;border:0;background:none;border-radius:6px;padding:4px 1px;font:inherit;font-size:8.5px;line-height:1.25;color:var(--dsw-alias-label-secondary);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
-.ls-tb-act:hover{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary)}
-.ls-tb-act:disabled{opacity:.55;cursor:default}
-.ls-tb-act-accept:hover{color:var(--dsw-alias-state-success-primary)}
-.ls-tb-act-done{color:var(--dsw-alias-state-success-primary)}
-.ls-tb-act-ico{font-size:12px;line-height:1}
-.ls-tb-body{padding:9px 9px 8px;min-width:0;flex:1;display:flex;flex-direction:column;gap:7px}
-.ls-tb-top{display:flex;align-items:flex-start;gap:5px;min-width:0}
-.ls-tb-titlewrap{flex:1;min-width:0}
 .ls-tb-title{margin:0 0 3px;font-size:12.5px;font-weight:520;line-height:1.4;color:var(--dsw-alias-label-primary);overflow-wrap:anywhere}
 .ls-tb-meta{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:9px;color:var(--dsw-alias-label-secondary)}
 .ls-tb-status{font-size:8.5px;border-radius:999px;padding:1px 5px;border:1px solid currentColor}
 .ls-tb-status-blocked{color:var(--dsw-alias-state-error-primary)}.ls-tb-status-review{color:var(--dsw-alias-state-warn-primary)}.ls-tb-status-doing{color:var(--dsw-alias-brand-primary)}.ls-tb-status-done{color:var(--dsw-alias-state-success-primary)}.ls-tb-status-todo{color:var(--dsw-alias-label-secondary)}
-.ls-tb-topbtns{display:flex;align-items:center;gap:3px;flex:none;flex-wrap:wrap;justify-content:flex-end}
-.ls-tb-openbtn{appearance:none;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);border-radius:5px;font:inherit;font-size:8.5px;line-height:1;padding:4px 6px;cursor:pointer;white-space:nowrap}
-.ls-tb-openbtn:hover{border-color:var(--dsw-alias-label-primary)}
-.ls-tb-copy{appearance:none;border:0;background:none;color:var(--dsw-alias-label-secondary);font:inherit;font-size:12px;padding:2px;cursor:pointer;flex:none}
-.ls-tb-copy:hover{color:var(--dsw-alias-label-primary)}
 .ls-tb-progressrow{display:flex;align-items:center;gap:5px;font-size:9px;color:var(--dsw-alias-label-secondary)}
 .ls-tb-progresslabel{flex:none}.ls-tb-progressnum{flex:none;font-variant-numeric:tabular-nums}
 .ls-tb-progress{flex:1;height:3px;border-radius:999px;background:var(--dsw-alias-bg-layer-2);overflow:hidden}
@@ -4537,7 +4534,6 @@ window.__ModuleLoader__.load({
 .ls-tb-step-completed{color:color-mix(in srgb,var(--dsw-alias-label-secondary) 80%,transparent);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--dsw-alias-label-secondary) 40%,transparent)}
 .ls-tb-step-in_progress{color:var(--dsw-alias-label-primary)}
 .ls-tb-stepico{flex:none;font-size:9px;padding-top:1px}
-.ls-tb-more{align-self:flex-start;appearance:none;border:0;background:none;padding:0;font:inherit;font-size:9px;color:var(--dsw-alias-label-secondary);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 .ls-tb-request{margin:0;font-size:10px;line-height:1.45;color:var(--dsw-alias-label-secondary);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .ls-tb-blockers{display:flex;flex-direction:column;gap:2px;padding:5px 6px;border-radius:6px;background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 12%,transparent);font-size:9px;line-height:1.35;color:var(--dsw-alias-state-error-primary)}
 .ls-tb-blockers b{font-size:8px;letter-spacing:.08em;text-transform:uppercase}
@@ -4547,29 +4543,6 @@ window.__ModuleLoader__.load({
 .ls-tb-nodeliver{color:var(--dsw-alias-label-secondary);font-size:8.5px}
 .ls-tb-deliverbtn{appearance:none;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);border-radius:5px;font:inherit;font-size:8.5px;line-height:1;padding:4px 6px;cursor:pointer;white-space:nowrap;margin-left:1px}
 .ls-tb-deliverbtn:hover{border-color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-layer-2)}
-.ls-tb-manage{display:flex;align-items:center;gap:4px;margin-top:2px}
-.ls-tb-managebtn{appearance:none;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-secondary);border-radius:4px;font:inherit;font-size:8.5px;padding:3px 6px;cursor:pointer}
-.ls-tb-managebtn:hover{color:var(--dsw-alias-label-primary);border-color:var(--dsw-alias-border-l2)}
-.ls-tb-managebtn-danger:hover{color:var(--dsw-alias-state-error-primary);border-color:var(--dsw-alias-state-error-primary)}
-.ls-tb-done-backdrop{position:fixed;inset:0;z-index:1240;background:color-mix(in srgb,var(--dsw-alias-bg-base) 34%,rgba(0,0,0,.52));backdrop-filter:blur(5px);display:flex;justify-content:flex-end}
-.ls-tb-done-drawer{width:min(560px,94vw);height:100%;overflow:auto;background:var(--dsw-alias-bg-base);border-left:1px solid var(--dsw-alias-border-l2);padding:20px;box-shadow:-20px 0 60px rgba(0,0,0,.25);display:flex;flex-direction:column;gap:12px}
-.ls-tb-done-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
-.ls-tb-done-head h3{margin:0;font-size:18px;font-weight:400;color:var(--dsw-alias-label-primary)}
-.ls-tb-done-head span{display:block;margin-top:3px;font-size:10px;color:var(--dsw-alias-label-secondary)}
-.ls-tb-done-close{appearance:none;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-secondary);width:28px;height:28px;border-radius:50%;font-size:18px;cursor:pointer}
-.ls-tb-done-list{display:flex;flex-direction:column;gap:6px}
-.ls-tb-doneitem{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--dsw-alias-border-l1);border-radius:9px;padding:9px 11px;cursor:pointer;background:var(--dsw-alias-bg-layer-1)}
-.ls-tb-doneitem:hover{border-color:var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-2)}
-.ls-tb-doneitem-main{min-width:0}
-.ls-tb-doneitem h4{margin:0 0 2px;font-size:11px;font-weight:500;color:var(--dsw-alias-label-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ls-tb-doneitem-main span{font-size:9px;color:var(--dsw-alias-label-secondary)}
-.ls-tb-doneitem-count{font-size:9px;color:var(--dsw-alias-label-secondary);flex:none}
-.ls-tb-done-empty{margin:0;padding:20px 4px;font-size:10px;color:var(--dsw-alias-label-secondary)}
-.ls-tb-done-pager{display:flex;align-items:center;gap:8px;padding:0 0 2px;font-size:10px;color:var(--dsw-alias-label-secondary)}
-.ls-tb-done-pager span{margin-right:auto}
-.ls-tb-done-pagebtn{appearance:none;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);border-radius:6px;font:inherit;font-size:9px;padding:4px 7px;cursor:pointer}
-.ls-tb-done-pagebtn:disabled{opacity:.4;cursor:default}
-.ls-tb-done-foot{display:flex;align-items:center;justify-content:center;gap:10px;padding-top:4px;font-size:10px;color:var(--dsw-alias-label-secondary)}
 .ls-tb-edit-backdrop{position:fixed;inset:0;z-index:1300;background:color-mix(in srgb,var(--dsw-alias-bg-base) 30%,rgba(0,0,0,.58));backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;padding:20px}
 .ls-tb-editbox{width:min(440px,100%);border:1px solid var(--dsw-alias-border-l2);border-radius:14px;background:var(--dsw-alias-bg-base);padding:18px;display:flex;flex-direction:column;gap:12px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
 .ls-tb-editbox h3{margin:0;font-size:18px;font-weight:300;color:var(--dsw-alias-label-primary)}
@@ -4579,11 +4552,6 @@ window.__ModuleLoader__.load({
 .ls-tb-error small{display:block;font-size:10px;margin-bottom:10px;overflow-wrap:anywhere}
 .ls-tb-empty p{margin:0 0 10px;font-size:11px}
 .ls-tb-note{margin:2px 0 0;font-size:9.5px;color:var(--dsw-alias-label-secondary);text-align:right}
-.ls-tb-drawer-backdrop{position:fixed;inset:0;z-index:1150;background:color-mix(in srgb,var(--dsw-alias-bg-base) 30%,rgba(0,0,0,.55));backdrop-filter:blur(5px);display:flex;justify-content:flex-end}
-.ls-tb-drawer{width:min(980px,94vw);height:100%;overflow:auto;background:var(--dsw-alias-bg-base);border-left:1px solid var(--dsw-alias-border-l2);padding:22px 24px 40px;box-shadow:-20px 0 60px rgba(0,0,0,.25)}
-.ls-tb-drawer .ls-tb-board{grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible}
-.ls-tb-drawer-mode .ls-tb-heading{font-size:26px}
-.ls-tb-drawer-mode .ls-tb-sub{max-width:54ch}
 .ls-tb-dock{position:fixed;right:22px;bottom:20px;z-index:900;display:flex;align-items:center;gap:6px;border:1px solid var(--dsw-alias-border-l2);border-radius:14px;background:var(--dsw-alias-bg-base);box-shadow:0 12px 36px rgba(0,0,0,.22);padding:9px 12px;cursor:pointer;font:inherit;color:var(--dsw-alias-label-primary);text-align:left}
 .ls-tb-dock:hover{border-color:var(--dsw-alias-label-primary)}
 .ls-tb-dock-kicker{font-size:8px;letter-spacing:.12em;color:var(--dsw-alias-label-secondary)}
@@ -4593,8 +4561,6 @@ window.__ModuleLoader__.load({
 .ls-tb-toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:1300;background:var(--dsw-alias-label-primary);color:var(--dsw-alias-bg-base);border-radius:999px;padding:8px 14px;font-size:11px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
 @media (max-width:900px){.ls-tb-board{grid-template-columns:repeat(5,minmax(200px,1fr))}.ls-tb-drawer{padding:18px 16px 40px}.ls-tb-dock-sub{display:none}}
 @media (max-width:560px){.ls-tb-heading{font-size:25px}.ls-tb-toolbar{gap:7px}.ls-tb-focus{flex-wrap:wrap}.ls-tb-scanned{width:100%;margin-left:0}.ls-tb-dock{right:12px;bottom:12px}.ls-tb-stat{padding:3px 7px}}
-.ls-tb-titlebtn{appearance:none;border:0;background:none;padding:0;font:inherit;font-size:12.5px;font-weight:520;line-height:1.4;color:var(--dsw-alias-label-primary);text-align:left;cursor:pointer;overflow-wrap:anywhere}
-.ls-tb-titlebtn:hover{text-decoration:underline;text-underline-offset:2px}
 .ls-tb-manual{font-size:8px;border:1px solid var(--dsw-alias-border-l1);border-radius:3px;padding:0 3px;color:var(--dsw-alias-label-secondary)}
 .ls-tb-card-drag{opacity:.45;border-style:dashed}
 .ls-tb-attention{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 10px;border:1px solid var(--dsw-alias-border-l1);border-radius:12px;background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 72%,transparent)}
@@ -4607,8 +4573,6 @@ window.__ModuleLoader__.load({
 .ls-tb-att-blocked .ls-tb-attdot{background:var(--dsw-alias-state-error-primary)}
 .ls-tb-createbtn{height:32px;padding:0 14px;font-size:11.5px;font-weight:600;letter-spacing:.01em;white-space:nowrap;background:var(--dsw-alias-label-primary);color:var(--dsw-alias-bg-base);border:1px solid var(--dsw-alias-label-primary);box-shadow:0 2px 8px color-mix(in srgb,var(--dsw-alias-label-primary) 18%,transparent)}
 .ls-tb-createbtn:hover{background:var(--dsw-alias-label-primary);color:var(--dsw-alias-bg-base);opacity:.86;box-shadow:0 3px 12px color-mix(in srgb,var(--dsw-alias-label-primary) 24%,transparent)}
-.ls-tb-doneheadbtn{appearance:none;border:0;background:none;padding:0;margin-left:auto;font:inherit;font-size:9px;color:var(--dsw-alias-label-secondary);text-decoration:underline;text-underline-offset:2px;cursor:pointer;white-space:nowrap}
-.ls-tb-doneheadbtn:hover{color:var(--dsw-alias-label-primary)}
 .ls-tb-coladd{appearance:none;border:1px dashed var(--dsw-alias-border-l2);background:none;color:var(--dsw-alias-label-secondary);border-radius:8px;font:inherit;font-size:10.5px;padding:9px 14px;cursor:pointer;width:100%}
 .ls-tb-coladd:hover{color:var(--dsw-alias-label-primary);border-color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-layer-1)}
 .ls-tb-fieldhint{font-size:9px;color:var(--dsw-alias-label-secondary);margin-top:-1px}
@@ -4630,33 +4594,9 @@ window.__ModuleLoader__.load({
 .ls-tb-quickaddbtn{appearance:none;border:0;border-radius:7px;background:var(--dsw-alias-label-primary);color:var(--dsw-alias-bg-base);font:inherit;font-size:10px;padding:5px 9px;cursor:pointer;flex:none}
 .ls-tb-quickaddbtn:disabled{opacity:.35;cursor:default}
 .ls-tb-select{appearance:none;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:inherit;font-size:10.5px;padding:6px 8px;cursor:pointer;max-width:150px}
-.ls-tb-detail-backdrop{position:fixed;inset:0;z-index:1250;background:color-mix(in srgb,var(--dsw-alias-bg-base) 28%,rgba(0,0,0,.58));backdrop-filter:blur(5px);display:flex;justify-content:flex-end}
-.ls-tb-detail{width:min(520px,94vw);height:100%;overflow:auto;background:var(--dsw-alias-bg-base);border-left:1px solid var(--dsw-alias-border-l2);padding:22px 22px 30px;box-shadow:-20px 0 60px rgba(0,0,0,.25);display:flex;flex-direction:column;gap:16px}
-.ls-tb-detail-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
-.ls-tb-detail-title{margin:2px 0 4px;font-family:'Inter','Noto Sans SC','PingFang SC','Hiragino Sans GB','Microsoft YaHei',system-ui,sans-serif;font-size:24px;font-weight:200;letter-spacing:-.02em;line-height:1.3;color:var(--dsw-alias-label-primary)}
-.ls-tb-detail-meta{display:flex;gap:7px;flex-wrap:wrap;font-size:10px;color:var(--dsw-alias-label-secondary);align-items:center}
-.ls-tb-detail-block{border-top:1px solid var(--dsw-alias-border-l1);padding-top:13px}
-.ls-tb-detail-blockhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px}
 .ls-tb-detail-blockhead h4{margin:0}
-.ls-tb-folderbtn{appearance:none;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);border-radius:6px;font:inherit;font-size:9.5px;padding:4px 7px;cursor:pointer;white-space:nowrap}
 .ls-tb-folderbtn:hover{border-color:var(--dsw-alias-label-primary)}
 .ls-tb-detail-block h4{margin:0 0 7px;font-size:11px;font-weight:600;letter-spacing:.01em;color:var(--dsw-alias-label-primary)}
-.ls-tb-detail-text{margin:0;font-size:11.5px;line-height:1.7;color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere}
-.ls-tb-detail-hint{margin:0 0 7px;font-size:10px;line-height:1.5;color:var(--dsw-alias-label-secondary)}
-.ls-tb-check{display:flex;align-items:center;gap:7px;font-size:11px;line-height:1.5;color:var(--dsw-alias-label-secondary);padding:3px 0}
-.ls-tb-checkico{width:13px;height:13px;border:1px solid var(--dsw-alias-border-l1);border-radius:4px;font-size:9px;line-height:12px;text-align:center;flex:none;color:var(--dsw-alias-label-secondary)}
-.ls-tb-checkico-ok{border-color:var(--dsw-alias-state-success-primary);background:var(--dsw-alias-state-success-primary);color:var(--dsw-alias-bg-base)}
-.ls-tb-detail-files{display:flex;flex-direction:column;gap:5px}
-.ls-tb-detail-file{display:grid;grid-template-columns:1fr auto;gap:2px 8px;border:1px solid var(--dsw-alias-border-l1);border-radius:7px;background:var(--dsw-alias-bg-layer-1);padding:6px 8px;text-align:left;font:inherit;cursor:pointer}
-.ls-tb-detail-file:hover{border-color:var(--dsw-alias-border-l2)}
-.ls-tb-detail-file b{font-size:10.5px;font-weight:500;grid-column:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ls-tb-detail-file span{font-size:8.5px;color:var(--dsw-alias-label-secondary);grid-column:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ls-tb-detail-file i{grid-column:2;grid-row:1/span 2;align-self:center;font-style:normal;font-size:10px;color:var(--dsw-alias-label-secondary)}
-.ls-tb-source{display:flex;flex-direction:column;gap:4px;font-size:10px;color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere}
-.ls-tb-detail-copy{appearance:none;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);border-radius:6px;padding:4px 7px;font:inherit;font-size:9.5px;color:var(--dsw-alias-label-secondary);cursor:pointer;align-self:flex-start;margin-top:7px}
-.ls-tb-detail-steps{display:flex;flex-direction:column;gap:5px}
-.ls-tb-detail-steps .ls-tb-step{font-size:10.5px}
-.ls-tb-detail-foot{position:sticky;bottom:-30px;display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap;margin-top:auto;padding:12px 0 16px;border-top:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-base);z-index:2}
 @media (max-width:560px){.ls-tb-detail{width:100%;padding:18px 16px 24px}.ls-tb-detail-title{font-size:21px}.ls-tb-attitem{max-width:100%}.ls-tb-select{max-width:120px}}
 .ls-gt{position:fixed;right:22px;bottom:124px;z-index:20;display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none}
 .ls-gt-pill{pointer-events:auto;display:flex;align-items:center;gap:6px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-label-primary);color:var(--dsw-alias-bg-base);border-radius:999px;padding:7px 11px;font:inherit;font-size:11px;line-height:1;cursor:grab;touch-action:none;user-select:none;box-shadow:0 8px 26px rgba(0,0,0,.22)}
@@ -4704,6 +4644,60 @@ window.__ModuleLoader__.load({
   .ls-grid,.ls-results-grid{gap:12px}
 }
 
+
+/* ---- stacked task groups, compact cards, drag, float switch ---- */
+.ls-tb{display:flex;flex-direction:column;gap:12px;min-width:0}
+.ls-tb-board{display:flex;flex-direction:column;gap:8px;overflow:visible;padding-bottom:6px;width:100%;min-width:0}
+.ls-tb-group{border:1px solid var(--dsw-alias-border-l1);border-radius:12px;background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 62%,transparent);padding:5px 8px 7px;width:100%;box-sizing:border-box;transition:border-color .15s ease,background-color .15s ease}
+.ls-tb-group-drop{border-color:var(--dsw-alias-brand-primary);background:color-mix(in srgb,var(--dsw-alias-brand-primary) 7%,var(--dsw-alias-bg-base))}
+.ls-tb-grouphead{display:flex;align-items:center;gap:7px;width:100%;appearance:none;border:0;background:none;padding:5px 4px;font:inherit;font-size:11.5px;color:var(--dsw-alias-label-secondary);cursor:pointer;text-align:left}
+.ls-tb-grouphead b{font-weight:600;color:var(--dsw-alias-label-primary)}
+.ls-tb-grouphead .ls-tb-colcount{margin-left:0}
+.ls-tb-group-latest{margin-left:auto;font-size:9.5px;color:var(--dsw-alias-label-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ls-tb-groupchev{flex:none;font-size:10px;color:var(--dsw-alias-label-secondary);transition:transform .15s ease}
+.ls-tb-group-collapsed .ls-tb-groupchev{transform:rotate(-90deg)}
+.ls-tb-stack{display:flex;flex-direction:column;gap:5px;padding:4px 0 2px;width:100%;min-width:0}
+.ls-tb-stack .ls-tb-colempty{padding:8px 6px;border:0;background:transparent;font-size:10px}
+.ls-tb-card{display:flex;flex-direction:column;gap:0;width:100%;box-sizing:border-box;border:1px solid var(--dsw-alias-border-l1);border-left-width:2px;border-radius:9px;background:var(--dsw-alias-bg-base);overflow:hidden;cursor:pointer;touch-action:pan-y;user-select:none}
+.ls-tb-card:hover{border-color:var(--dsw-alias-border-l2)}
+.ls-tb-card-open{border-color:var(--dsw-alias-border-l2);box-shadow:0 2px 10px color-mix(in srgb,var(--dsw-alias-label-primary) 8%,transparent)}
+.ls-tb-card-dragging{opacity:.4;border-style:dashed}
+.ls-tb-card-blocked{border-left-color:var(--dsw-alias-state-error-primary)}.ls-tb-card-review{border-left-color:var(--dsw-alias-state-warn-primary)}.ls-tb-card-doing{border-left-color:var(--dsw-alias-brand-primary)}.ls-tb-card-done{opacity:.86}
+.ls-tb-crow{display:flex;align-items:flex-start;gap:7px;padding:8px 9px 7px 6px;min-width:0}
+.ls-tb-cgrip{flex:none;color:var(--dsw-alias-label-secondary);opacity:.55;font-size:11px;line-height:1.5;cursor:grab;letter-spacing:-2px;padding-top:1px}
+.ls-tb-cmain{flex:1;min-width:0}
+.ls-tb-cmain .ls-tb-title{margin:0 0 3px}
+.ls-tb-cside{display:flex;align-items:center;gap:5px;flex:none;padding-top:1px}
+.ls-tb-chev{font-size:10px;color:var(--dsw-alias-label-secondary);width:12px;text-align:center}
+.ls-tb-progresschip,.ls-tb-delivchip,.ls-tb-blockchip{font-size:8.5px;line-height:1;border:1px solid var(--dsw-alias-border-l1);border-radius:999px;padding:3px 5px;color:var(--dsw-alias-label-secondary);background:var(--dsw-alias-bg-layer-1);white-space:nowrap}
+.ls-tb-blockchip{color:var(--dsw-alias-state-error-primary);border-color:currentColor}
+.ls-tb-feedback{font-variant-numeric:tabular-nums}
+.ls-tb-mini{height:2px;background:var(--dsw-alias-bg-layer-2);margin:0 9px 0 22px;border-radius:999px;overflow:hidden}
+.ls-tb-mini span{display:block;height:100%;background:var(--dsw-alias-label-primary);border-radius:inherit;opacity:.55}
+.ls-tb-cdetail{display:flex;flex-direction:column;gap:8px;padding:8px 10px 10px 22px;border-top:1px solid var(--dsw-alias-border-l1);background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 55%,transparent);cursor:default;user-select:text}
+.ls-tb-cgoal{margin:0;font-size:10.5px;line-height:1.5;color:var(--dsw-alias-label-secondary);white-space:pre-wrap;overflow-wrap:anywhere}
+.ls-tb-cdetail .ls-tb-steps{gap:4px}
+.ls-tb-cdetail .ls-tb-step{font-size:10.5px}
+.ls-tb-cdeliver{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:9px;min-width:0}
+.ls-tb-cactions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding-top:2px}
+.ls-tb-cactions .ls-btn{font-size:10px;padding:5px 8px;border-radius:7px}
+.ls-tb-danger:hover{color:var(--dsw-alias-state-error-primary);border-color:var(--dsw-alias-state-error-primary)}
+.ls-tb-move{display:inline-flex;align-items:center;gap:4px;font-size:9.5px;color:var(--dsw-alias-label-secondary)}
+.ls-tb-move .ls-tb-select{font-size:10px;padding:4px 6px;max-width:120px}
+.ls-tb-spacer{flex:1}
+.ls-tb-morebtn{appearance:none;border:1px dashed var(--dsw-alias-border-l1);background:none;color:var(--dsw-alias-label-secondary);border-radius:8px;font:inherit;font-size:10px;padding:6px 10px;cursor:pointer;width:100%}
+.ls-tb-morebtn:hover{color:var(--dsw-alias-label-primary);border-color:var(--dsw-alias-border-l2)}
+.ls-tb-ghost{position:fixed;z-index:1400;pointer-events:none;display:flex;align-items:center;gap:6px;max-width:240px;padding:7px 10px;border:1px solid var(--dsw-alias-border-l2);border-radius:9px;background:var(--dsw-alias-bg-base);box-shadow:0 10px 30px rgba(0,0,0,.28);font-size:11px;color:var(--dsw-alias-label-primary);opacity:.94}
+.ls-tb-ghost span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ls-tb-ghost em{margin-left:auto;font-style:normal;font-size:9px;color:var(--dsw-alias-brand-primary);border:1px solid currentColor;border-radius:999px;padding:1px 5px;white-space:nowrap}
+.ls-tb-floatswitch{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 11px;border:1px solid var(--dsw-alias-border-l2);border-radius:9px;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-secondary);font:inherit;font-size:10.5px;cursor:pointer;white-space:nowrap}
+.ls-tb-floatswitch:hover{border-color:var(--dsw-alias-label-primary);color:var(--dsw-alias-label-primary)}
+.ls-tb-floatswitch-on{border-color:var(--dsw-alias-brand-primary);color:var(--dsw-alias-brand-primary);background:color-mix(in srgb,var(--dsw-alias-brand-primary) 8%,var(--dsw-alias-bg-base))}
+.ls-tb-switchtrack{position:relative;width:24px;height:14px;border-radius:999px;background:var(--dsw-alias-bg-layer-2);border:1px solid var(--dsw-alias-border-l1);flex:none;transition:background-color .15s ease,border-color .15s ease}
+.ls-tb-switchthumb{position:absolute;left:1px;top:1px;width:10px;height:10px;border-radius:50%;background:var(--dsw-alias-label-secondary);transition:transform .15s ease,background-color .15s ease}
+.ls-tb-floatswitch-on .ls-tb-switchtrack{background:var(--dsw-alias-brand-primary);border-color:var(--dsw-alias-brand-primary)}
+.ls-tb-floatswitch-on .ls-tb-switchthumb{transform:translateX(10px);background:var(--dsw-alias-bg-base)}
+@media (max-width:720px){.ls-tb-group-latest{display:none}.ls-tb-cactions{gap:5px}.ls-tb-cdetail{padding-left:10px}}
 `;
 
     return {
@@ -4725,15 +4719,6 @@ window.__ModuleLoader__.load({
             console.warn('[loonggg-skills] startTask failed', error);
           }
         };
-        const openFloat = () => {
-          try { window.localStorage.setItem('loonggg-skills:float-open', '1'); } catch {}
-          window.dispatchEvent(new CustomEvent('loonggg-skills:open-float'));
-          try {
-            ctx.layout.selectPanel(null);
-          } catch (error) {
-            console.warn('[loonggg-skills] close panel failed', error);
-          }
-        };
         const openSource = (sessionId) => {
           try {
             ctx.uiWorkspace.openSession(sessionId);
@@ -4751,7 +4736,7 @@ window.__ModuleLoader__.load({
           ),
         );
         ctx.slots.inject('main', () =>
-          ctx.slots.register({ name: 'main', key: PANEL_KEY }, () => h(Panel, { t, openSession, openSource, onFloat: openFloat })),
+          ctx.slots.register({ name: 'main', key: PANEL_KEY }, () => h(Panel, { t, openSession, openSource })),
         );
         ctx.slots.inject('sidebar.panellist', () =>
           ctx.slots.register(
