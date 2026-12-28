@@ -93,6 +93,18 @@ window.__ModuleLoader__.load({
         taskTodo: '待处理',
         taskDone: '已完成',
         taskAccept: '验收',
+        taskAiFeedback: 'AI 反馈',
+        taskManualUpdated: '更新',
+        taskFloatControlHint: '控制悬浮窗是否在其它页面显示',
+        taskFloatHide: '隐藏悬浮窗',
+        taskMoved: '已移到「{status}」',
+        taskMoveTo: '移到',
+        taskDragHandle: '拖动卡片到其它状态可改状态',
+        taskReviewHint: '点左侧「验收」或拖到已完成',
+        taskDetailToggle: '详情',
+        taskLoadMore: '再显示 {n} 条',
+        taskCollapseList: '收起',
+        taskDropHint: '松开以移到「{status}」',
         taskQuickAdd: '随手记一条待办，回车保存',
         taskAdd: '添加',
         taskWorkspaceAll: '全部工作区',
@@ -340,6 +352,18 @@ window.__ModuleLoader__.load({
         taskTodo: 'To do',
         taskDone: 'Done',
         taskAccept: 'Accept',
+        taskAiFeedback: 'AI feedback',
+        taskManualUpdated: 'Updated',
+        taskFloatControlHint: 'Controls whether the floating panel shows on other pages',
+        taskFloatHide: 'Hide floating panel',
+        taskMoved: 'Moved to {status}',
+        taskMoveTo: 'Move to',
+        taskDragHandle: 'Drag a card to another status to change it',
+        taskReviewHint: 'Click Accept or drag to Done',
+        taskDetailToggle: 'Details',
+        taskLoadMore: 'Show {n} more',
+        taskCollapseList: 'Collapse',
+        taskDropHint: 'Release to move to {status}',
         taskQuickAdd: 'Jot a todo and press Enter',
         taskAdd: 'Add',
         taskWorkspaceAll: 'All workspaces',
@@ -1283,6 +1307,15 @@ window.__ModuleLoader__.load({
       { id: 'done', label: 'taskDone' },
     ];
 
+    function normalizeTaskStatus(status) {
+      return TASK_COLUMNS.some((column) => column.id === status) ? status : 'todo';
+    }
+
+    function taskFeedbackAt(task) {
+      if (!task) return 0;
+      return Number(task.feedbackAt || task.lastReplyAt || task.updatedAt || task.createdAt || 0) || 0;
+    }
+
     function readTaskOverrides() {
       try {
         const parsed = JSON.parse(localStorage.getItem(TASK_KEY) || '{}');
@@ -1294,7 +1327,9 @@ window.__ModuleLoader__.load({
 
     function writeTaskOverrides(value) {
       try {
-        localStorage.setItem(TASK_KEY, JSON.stringify(value));
+        const next = JSON.stringify(value);
+        if (localStorage.getItem(TASK_KEY) === next) return;
+        localStorage.setItem(TASK_KEY, next);
         window.dispatchEvent(new CustomEvent(TASK_EVENT));
       } catch {
         /* private mode: the board still works for this visit */
@@ -1303,8 +1338,50 @@ window.__ModuleLoader__.load({
 
     const MANUAL_KEY = 'loonggg-skills:manual-tasks:v1';
     const TASK_EVENT = 'loonggg-skills:task-change';
-    const FLOAT_OPEN_KEY = 'loonggg-skills:float-open';
-    const FLOAT_POS_KEY = 'loonggg-skills:float-pos:v1';
+    const FLOAT_VISIBLE_KEY = 'loonggg-skills:float-visible:v1';
+    const FLOAT_PANEL_KEY = 'loonggg-skills:float-panel:v1';
+    const FLOAT_POS_KEY = 'loonggg-skills:float-pos:v2';
+    const FLOAT_EVENT = 'loonggg-skills:float-visible-change';
+
+    let floatVisibleMemory = null;
+    const floatVisibleListeners = new Set();
+
+    function readFloatVisible() {
+      try {
+        return window.localStorage.getItem(FLOAT_VISIBLE_KEY) === '1';
+      } catch {
+        return false;
+      }
+    }
+
+    function writeFloatVisible(value) {
+      floatVisibleMemory = Boolean(value);
+      try {
+        if (value) window.localStorage.setItem(FLOAT_VISIBLE_KEY, '1');
+        else window.localStorage.removeItem(FLOAT_VISIBLE_KEY);
+      } catch {
+        /* private mode */
+      }
+      for (const listener of [...floatVisibleListeners]) {
+        try { listener(floatVisibleMemory); } catch {}
+      }
+      try { window.dispatchEvent(new CustomEvent(FLOAT_EVENT)); } catch {}
+    }
+
+    function useFloatVisible() {
+      const [value, setValue] = useState(() => (floatVisibleMemory !== null ? floatVisibleMemory : readFloatVisible()));
+      useEffect(() => {
+        const listener = (next) => setValue(Boolean(next));
+        const sync = () => setValue(readFloatVisible());
+        floatVisibleListeners.add(listener);
+        window.addEventListener(FLOAT_EVENT, sync);
+        return () => {
+          floatVisibleListeners.delete(listener);
+          window.removeEventListener(FLOAT_EVENT, sync);
+        };
+      }, []);
+      return [value, writeFloatVisible];
+    }
 
     function readFloatPos() {
       try {
@@ -1338,7 +1415,9 @@ window.__ModuleLoader__.load({
 
     function writeManualTasks(value) {
       try {
-        localStorage.setItem(MANUAL_KEY, JSON.stringify(value));
+        const next = JSON.stringify(value);
+        if (localStorage.getItem(MANUAL_KEY) === next) return;
+        localStorage.setItem(MANUAL_KEY, next);
         window.dispatchEvent(new CustomEvent(TASK_EVENT));
       } catch {
         /* private mode: manual tasks last for this visit */
@@ -1560,7 +1639,7 @@ window.__ModuleLoader__.load({
     function TaskBoard(props) {
       const {
         t, tasks, state, error, loading, onReload, onAccept, onOpenSource, onStartTask, onRevealPath, onEditTask, onDeleteTask,
-        onMoveTask, onAddTask, onCopy, copied, onExpand, onFloat,
+        onMoveTask, onAddTask, onCopy, copied, floatVisible, onToggleFloat,
       } = props;
       const [filter, setFilter] = useState('all');
       const [query, setQuery] = useState('');
@@ -1572,6 +1651,12 @@ window.__ModuleLoader__.load({
       const [doneOpen, setDoneOpen] = useState(false);
       const [donePage, setDonePage] = useState(1);
       const [dragging, setDragging] = useState('');
+      const [dragOver, setDragOver] = useState('');
+      const [limits, setLimits] = useState({});
+      const [toast, setToast] = useState('');
+      const dragRef = useRef(null);
+      const suppressClickRef = useRef(0);
+      const toastTimerRef = useRef(0);
       const counts = taskCounts(tasks);
       const workspaces = Array.from(new Set(tasks.map((task) => task.workspace || t('taskNoWorkspace'))));
       const workspaceCounts = new Map();
@@ -1596,10 +1681,10 @@ window.__ModuleLoader__.load({
           (task.deliverables || []).map((file) => file.name).join(' '),
         ].join(' ').toLowerCase().includes(needle);
       });
-      const byStatus = (status) => visible.filter((task) => task.status === status);
-      const doneTasks = visible
-        .filter((task) => task.status === 'done')
-        .sort((a, b) => (b.acceptedAt || b.updatedAt || b.createdAt || 0) - (a.acceptedAt || a.updatedAt || a.createdAt || 0));
+      const byStatus = (status) => visible
+        .filter((task) => task.status === status)
+        .sort((a, b) => (taskFeedbackAt(b) - taskFeedbackAt(a)) || ((b.updatedAt || 0) - (a.updatedAt || 0)));
+      const doneTasks = byStatus('done');
       const DONE_PREVIEW = 10;
       const DONE_PAGE_SIZE = 20;
       const donePages = Math.max(1, Math.ceil(doneTasks.length / DONE_PAGE_SIZE));
@@ -1611,44 +1696,112 @@ window.__ModuleLoader__.load({
         else if (task.manual) onStartTask(task);
         else setDetailId(task.id);
       };
-      const viewButton = (id, label, action, active) =>
-        h('button', {
-          type: 'button',
-          className: 'ls-tb-viewbtn' + (active ? ' ls-tb-viewbtn-on' : ''),
-          onClick: action,
-        }, label);
+      useEffect(() => () => window.clearTimeout(toastTimerRef.current), []);
+
+      const showToast = (message) => {
+        setToast(message);
+        window.clearTimeout(toastTimerRef.current);
+        toastTimerRef.current = window.setTimeout(() => setToast(''), 1800);
+      };
+
+      const moveCard = (task, status) => {
+        if (!task || !status || status === task.status) return;
+        onMoveTask(task.id, status);
+        const label = t('task' + status[0].toUpperCase() + status.slice(1));
+        showToast(t('taskMoved').replace('{status}', label));
+      };
+
+      const beginCardDrag = (event, task) => {
+        if (event.button !== undefined && event.button !== 0) return;
+        const target = event.target;
+        if (target && target.closest && target.closest('button,a,input,textarea,select,label')) return;
+        dragRef.current = { id: task.id, task, pointerId: event.pointerId, sx: event.clientX, sy: event.clientY, moved: false };
+      };
+
+      const moveCardDrag = (event) => {
+        const dragState = dragRef.current;
+        if (!dragState) return;
+        if (!dragState.moved) {
+          if (Math.abs(event.clientX - dragState.sx) < 6 && Math.abs(event.clientY - dragState.sy) < 6) return;
+          dragState.moved = true;
+          try { event.currentTarget.setPointerCapture(dragState.pointerId); } catch {}
+          try { document.body.style.userSelect = 'none'; } catch {}
+        }
+        if (event.cancelable) event.preventDefault();
+        const hit = document.elementFromPoint(event.clientX, event.clientY);
+        const col = hit && hit.closest ? hit.closest('[data-task-status]') : null;
+        setDragOver(col ? col.getAttribute('data-task-status') : '');
+        setDragging(dragState.id);
+      };
+
+      const endCardDrag = (event, task) => {
+        const dragState = dragRef.current;
+        if (!dragState) return;
+        dragRef.current = null;
+        try {
+          if (event && event.currentTarget && event.currentTarget.releasePointerCapture) event.currentTarget.releasePointerCapture(dragState.pointerId);
+        } catch {}
+        try { document.body.style.userSelect = ''; } catch {}
+        const moved = Boolean(dragState.moved);
+        setDragging('');
+        setDragOver('');
+        if (!moved) return;
+        suppressClickRef.current = Date.now() + 300;
+        if (!event) return;
+        const hit = document.elementFromPoint(event.clientX, event.clientY);
+        const col = hit && hit.closest ? hit.closest('[data-task-status]') : null;
+        const over = col ? col.getAttribute('data-task-status') : '';
+        if (over) moveCard(task, over);
+      };
+
+      const cancelCardDrag = (event) => {
+        const dragState = dragRef.current;
+        if (!dragState) return;
+        dragRef.current = null;
+        try {
+          if (event && event.currentTarget && event.currentTarget.releasePointerCapture) event.currentTarget.releasePointerCapture(dragState.pointerId);
+        } catch {}
+        try { document.body.style.userSelect = ''; } catch {}
+        setDragging('');
+        setDragOver('');
+      };
 
       const card = (task) => {
         const allSteps = task.todos || [];
         const isExpanded = Boolean(expanded[task.id]);
         const visibleSteps = isExpanded ? allSteps : allSteps.slice(0, 3);
         const accepted = task.status === 'done' && task.accepted;
+        const doneWithoutAccept = task.status === 'done' && !task.accepted;
+        const feedbackAt = taskFeedbackAt(task);
         return h(
           'article',
           {
             key: task.id,
+            'data-task-id': task.id,
             className: 'ls-tb-card ls-tb-card-' + task.status + (dragging === task.id ? ' ls-tb-card-drag' : ''),
-            draggable: true,
             role: 'link',
             tabIndex: 0,
-            title: task.sessionId ? t('taskOpenSourceSession') : t('taskDetails'),
-            onClick: () => openTask(task),
-            onKeyDown: (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openTask(task); } },
-            onDragStart: (event) => {
-              event.dataTransfer.setData('text/plain', task.id);
-              event.dataTransfer.effectAllowed = 'move';
-              setDragging(task.id);
+            title: t('taskDragHandle'),
+            onPointerDown: (event) => beginCardDrag(event, task),
+            onPointerMove: moveCardDrag,
+            onPointerUp: (event) => endCardDrag(event, task),
+            onPointerCancel: cancelCardDrag,
+            onClick: (event) => {
+              if (Date.now() < suppressClickRef.current) return;
+              const target = event.target;
+              if (target && target.closest && target.closest('button,a,input,textarea,select,label')) return;
+              openTask(task);
             },
-            onDragEnd: () => setDragging(''),
+            onKeyDown: (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openTask(task); } },
           },
           h('div', { className: 'ls-tb-rail' },
             h('button', {
               type: 'button',
-              className: 'ls-tb-act ls-tb-act-accept' + (accepted ? ' ls-tb-act-done' : ''),
+              className: 'ls-tb-act ls-tb-act-accept' + (accepted || doneWithoutAccept ? ' ls-tb-act-done' : ''),
               title: accepted ? t('taskAccepted') : t('taskAccept'),
-              disabled: accepted,
-              onClick: (event) => { event.stopPropagation(); if (!accepted) onAccept(task); },
-            }, h('span', { className: 'ls-tb-act-ico' }, '✓'), h('span', null, accepted ? t('taskAccepted') : t('taskAccept'))),
+              disabled: accepted || doneWithoutAccept,
+              onClick: (event) => { event.stopPropagation(); if (!accepted && !doneWithoutAccept) onAccept(task); },
+            }, h('span', { className: 'ls-tb-act-ico' }, '✓'), h('span', null, doneWithoutAccept ? t('taskDone') : accepted ? t('taskAccepted') : t('taskAccept'))),
           ),
           h('div', { className: 'ls-tb-body' },
             h('div', { className: 'ls-tb-top' },
@@ -1659,7 +1812,7 @@ window.__ModuleLoader__.load({
                   task.workspace ? h('span', null, task.workspace) : null,
                   task.manual ? h('span', { className: 'ls-tb-manual' }, t('taskManual')) : null,
                   task.schedule ? h('span', { className: 'ls-tb-schedbadge' }, '⏰ ' + scheduleLabel(task.schedule)) : null,
-                  h('span', null, taskAgo(task.updatedAt, t)),
+                  h('span', { title: feedbackAt ? new Date(feedbackAt).toLocaleString('zh-CN') : '' }, (task.manual ? t('taskManualUpdated') : t('taskAiFeedback')) + ' ' + taskAgo(feedbackAt, t)),
                 ),
               ),
               h('div', { className: 'ls-tb-topbtns' },
@@ -1727,6 +1880,16 @@ window.__ModuleLoader__.load({
                   )
                 : h('span', { className: 'ls-tb-nodeliver' }, t('taskNoDeliverables')),
             ),
+            h('div', { className: 'ls-tb-move' },
+              h('span', null, t('taskMoveTo')),
+              h('select', {
+                className: 'ls-tb-select ls-tb-move-select',
+                value: task.status,
+                'aria-label': t('taskMoveTo'),
+                onClick: (event) => event.stopPropagation(),
+                onChange: (event) => { event.stopPropagation(); moveCard(task, event.target.value); },
+              }, TASK_COLUMNS.map((column) => h('option', { key: column.id, value: column.id }, t(column.label)))),
+            ),
             task.manual && task.status === 'todo'
               ? h('div', { className: 'ls-tb-manage' },
                   h('button', {
@@ -1766,16 +1929,24 @@ window.__ModuleLoader__.load({
               onClick: () => setCreating(blankCreating(defaultCwd)),
             }, '+ ' + t('taskNew')),
             h('button', { type: 'button', className: 'ls-btn ls-tb-refreshbtn', onClick: () => onReload(true) }, loading ? t('taskScanning') : '↻ ' + t('taskRefresh')),
-            h('div', { className: 'ls-tb-viewsw' },
-              viewButton('full', t('taskOpenFull'), onExpand, true),
-              viewButton('float', t('taskFloat'), onFloat, false),
+            h('button', {
+              type: 'button',
+              role: 'switch',
+              'aria-checked': Boolean(floatVisible),
+              className: 'ls-tb-floatswitch' + (floatVisible ? ' ls-tb-floatswitch-on' : ''),
+              title: t('taskFloatControlHint'),
+              onClick: onToggleFloat,
+            },
+              h('span', { className: 'ls-tb-switchtrack', 'aria-hidden': 'true' }, h('i', { className: 'ls-tb-switchthumb' })),
+              h('span', null, t('taskFloat')),
             ),
           ),
         ),
         h('div', { className: 'ls-tb-stats' },
           h('span', { className: 'ls-tb-stat' }, t('taskReview'), h('b', null, String(counts.review))),
-          h('span', { className: 'ls-tb-stat ls-tb-stat-block' }, t('taskBlocked'), h('b', null, String(counts.blocked))),
+          h('span', { className: 'ls-tb-stat' }, t('taskTodo'), h('b', null, String(counts.todo))),
           h('span', { className: 'ls-tb-stat' }, t('taskDoing'), h('b', null, String(counts.doing))),
+          h('span', { className: 'ls-tb-stat ls-tb-stat-block' }, t('taskBlocked'), h('b', null, String(counts.blocked))),
           h('span', { className: 'ls-tb-stat' }, t('taskDone'), h('b', null, String(counts.done))),
           h('span', { className: 'ls-tb-scanned' }, t('taskScanned').replace('{n}', String(state.sessionCount || 0))),
         ),
@@ -1816,7 +1987,7 @@ window.__ModuleLoader__.load({
               )
             : null,
           h('div', { className: 'ls-tb-filters' },
-            ['all', 'review', 'blocked', 'doing', 'done'].map((value) =>
+            ['all', 'todo', 'doing', 'blocked', 'review', 'done'].map((value) =>
               h('button', {
                 key: value,
                 type: 'button',
@@ -1843,21 +2014,15 @@ window.__ModuleLoader__.load({
               : h('div', { className: 'ls-tb-board' },
                   TASK_COLUMNS.map((column) => {
                     const items = byStatus(column.id);
-                    const shownItems = column.id === 'done' ? items.slice(0, DONE_PREVIEW) : items;
+                    const defaultLimit = column.id === 'done' ? DONE_PREVIEW : 20;
+                    const limit = limits[column.id] || defaultLimit;
+                    const shownItems = items.slice(0, limit);
+                    const remaining = items.length - shownItems.length;
                     if (filter !== 'all' && filter !== column.id) return null;
                     return h('div', {
                       key: column.id,
-                      className: 'ls-tb-col ls-tb-col-' + column.id,
-                      onDragOver: (event) => {
-                        event.preventDefault();
-                        event.dataTransfer.dropEffect = 'move';
-                      },
-                      onDrop: (event) => {
-                        event.preventDefault();
-                        const taskId = event.dataTransfer.getData('text/plain');
-                        if (taskId) onMoveTask(taskId, column.id);
-                        setDragging('');
-                      },
+                      className: 'ls-tb-col ls-tb-col-' + column.id + (dragOver === column.id ? ' ls-tb-col-drop' : ''),
+                      'data-task-status': column.id,
                     },
                       h('div', { className: 'ls-tb-colhead' },
                         h('span', { className: 'ls-tb-coldot' }),
@@ -1873,7 +2038,22 @@ window.__ModuleLoader__.load({
                           : null,
                       ),
                       shownItems.length > 0
-                        ? shownItems.map(card)
+                        ? h(React.Fragment, null,
+                            shownItems.map(card),
+                            remaining > 0
+                              ? h('button', {
+                                  type: 'button',
+                                  className: 'ls-tb-morebtn',
+                                  onClick: () => setLimits((current) => ({ ...current, [column.id]: items.length })),
+                                }, t('taskLoadMore').replace('{n}', String(remaining)))
+                              : (items.length > defaultLimit && limit > defaultLimit
+                                  ? h('button', {
+                                      type: 'button',
+                                      className: 'ls-tb-morebtn',
+                                      onClick: () => setLimits((current) => ({ ...current, [column.id]: defaultLimit })),
+                                    }, t('taskCollapseList'))
+                                  : null),
+                          )
                         : h('div', { className: 'ls-tb-colempty' },
                             column.id === 'todo' && !needle && filter === 'all'
                               ? h('button', {
@@ -1969,8 +2149,7 @@ window.__ModuleLoader__.load({
                       if (!creating.at) return;
                       const when = new Date(creating.at);
                       if (Number.isNaN(when.getTime()) || when.getTime() <= Date.now()) {
-                        setTaskToast(t('taskSchedulePast'));
-                        window.setTimeout(() => setTaskToast(''), 2200);
+                        showToast(t('taskSchedulePast'));
                         return;
                       }
                       schedule = {
@@ -2133,6 +2312,13 @@ window.__ModuleLoader__.load({
               ),
             )
           : null,
+        dragging && dragRef.current && dragRef.current.task
+          ? h('div', { className: 'ls-tb-ghost' },
+              h('span', null, dragRef.current.task.title),
+              dragOver ? h('em', null, t('task' + dragOver[0].toUpperCase() + dragOver.slice(1))) : null,
+            )
+          : null,
+        toast ? h('div', { className: 'ls-tb-toast' }, toast) : null,
         detail
           ? h(
               'div',
@@ -2248,9 +2434,9 @@ window.__ModuleLoader__.load({
                   h('button', {
                     type: 'button',
                     className: 'ls-btn ls-btn-primary',
-                    disabled: detail.status === 'done' && detail.accepted,
-                    onClick: () => { onAccept(detail); setDetailId(''); },
-                  }, detail.status === 'done' && detail.accepted ? t('taskAccepted') : t('taskAccept')),
+                    disabled: detail.status === 'done',
+                    onClick: () => { if (detail.status !== 'done') { onAccept(detail); setDetailId(''); } },
+                  }, detail.status === 'done' ? (detail.accepted ? t('taskAccepted') : t('taskDone')) : t('taskAccept')),
                 ),
               ),
             )
@@ -2297,8 +2483,9 @@ window.__ModuleLoader__.load({
 `;
     function GlobalTaskDock(props) {
       const { t, openSource, startTask } = props;
+      const [visible, setFloatVisible] = useFloatVisible();
       const [open, setOpen] = useState(() => {
-        try { return window.localStorage.getItem(FLOAT_OPEN_KEY) === '1'; } catch { return false; }
+        try { return window.localStorage.getItem(FLOAT_PANEL_KEY) === '1'; } catch { return false; }
       });
       const [tasks, setTasks] = useState([]);
       const [overrides, setOverrides] = useState(readTaskOverrides);
@@ -2311,13 +2498,25 @@ window.__ModuleLoader__.load({
       const [pos, setPos] = useState(readFloatPos);
       const [dragging, setDragging] = useState(false);
 
-      const clampFloat = (x, y) => {
+      // Bottom-right anchored: x/y is the bottom-right corner of the whole dock.
+      // Expanding grows up and to the left; collapsing keeps the pill at the
+      // same bottom-right corner instead of snapping to the top-left.
+      const pillSize = () => {
+        const pill = dockRef.current ? dockRef.current.querySelector('.ls-gt-pill') : null;
+        const rect = pill ? pill.getBoundingClientRect() : null;
+        return { width: rect ? rect.width : 96, height: rect ? rect.height : 32 };
+      };
+
+      const clampFloat = (x, y, opened) => {
         const rect = dockRef.current ? dockRef.current.getBoundingClientRect() : null;
-        const width = Math.max(120, rect ? rect.width : 350);
-        const height = Math.max(60, rect ? rect.height : 220);
+        const pill = pillSize();
+        const width = opened && rect ? Math.max(rect.width, 200) : pill.width;
+        const height = opened && rect ? Math.max(rect.height, 120) : pill.height;
+        const maxX = Math.max(width + 8, window.innerWidth - 8);
+        const maxY = Math.max(height + 8, window.innerHeight - 8);
         return {
-          x: Math.max(8, Math.min(x, Math.max(8, window.innerWidth - width - 8))),
-          y: Math.max(8, Math.min(y, Math.max(8, window.innerHeight - height - 8))),
+          x: Math.min(Math.max(x, width + 8), maxX),
+          y: Math.min(Math.max(y, height + 8), maxY),
         };
       };
 
@@ -2328,8 +2527,8 @@ window.__ModuleLoader__.load({
         if (!node) return;
         const rect = node.getBoundingClientRect();
         dragRef.current = {
-          dx: event.clientX - rect.left,
-          dy: event.clientY - rect.top,
+          dx: rect.right - event.clientX,
+          dy: rect.bottom - event.clientY,
           sx: event.clientX,
           sy: event.clientY,
           moved: false,
@@ -2343,7 +2542,7 @@ window.__ModuleLoader__.load({
         if (!dragRef.current) return;
         const drag = dragRef.current;
         if (Math.abs(event.clientX - drag.sx) > 3 || Math.abs(event.clientY - drag.sy) > 3) drag.moved = true;
-        setPos(clampFloat(event.clientX - drag.dx, event.clientY - drag.dy));
+        setPos(clampFloat(event.clientX + drag.dx, event.clientY + drag.dy, open));
       };
 
       const endDrag = () => {
@@ -2364,27 +2563,34 @@ window.__ModuleLoader__.load({
       };
 
       useEffect(() => {
-        if (!open) return;
+        if (!visible || !open) return;
         setPos((current) => {
           if (!current) return current;
-          const next = clampFloat(current.x, current.y);
+          const next = clampFloat(current.x, current.y, true);
           if (next.x !== current.x || next.y !== current.y) writeFloatPos(next);
           return next;
         });
-      }, [open]);
+      }, [visible, open]);
 
       useEffect(() => {
         const onResize = () => {
           setPos((current) => {
             if (!current) return current;
-            const next = clampFloat(current.x, current.y);
+            const next = clampFloat(current.x, current.y, open);
             writeFloatPos(next);
             return next;
           });
         };
         window.addEventListener('resize', onResize);
         return () => window.removeEventListener('resize', onResize);
-      }, []);
+      }, [open]);
+
+      useEffect(() => {
+        try {
+          if (open) window.localStorage.setItem(FLOAT_PANEL_KEY, '1');
+          else window.localStorage.removeItem(FLOAT_PANEL_KEY);
+        } catch {}
+      }, [open]);
 
       const load = useCallback(async () => {
         setLoading(true);
@@ -2404,24 +2610,23 @@ window.__ModuleLoader__.load({
       }, []);
 
       useEffect(() => {
+        if (!visible) return undefined;
         void load();
         const timer = window.setInterval(() => void load(), 30000);
         const sync = () => {
-          setOverrides(readTaskOverrides());
-          setManual(readManualTasks());
-        };
-        const openFloat = () => {
-          try { window.localStorage.setItem(FLOAT_OPEN_KEY, '1'); } catch {}
-          setOpen(true);
+          const nextOverrides = readTaskOverrides();
+          setOverrides((current) => (JSON.stringify(current) === JSON.stringify(nextOverrides) ? current : nextOverrides));
+          const nextManual = readManualTasks();
+          setManual((current) => (JSON.stringify(current) === JSON.stringify(nextManual) ? current : nextManual));
         };
         window.addEventListener(TASK_EVENT, sync);
-        window.addEventListener('loonggg-skills:open-float', openFloat);
         return () => {
           window.clearInterval(timer);
           window.removeEventListener(TASK_EVENT, sync);
-          window.removeEventListener('loonggg-skills:open-float', openFloat);
         };
-      }, [load]);
+      }, [load, visible]);
+
+      if (!visible) return null;
 
       const linkedManualIds = new Set(tasks.map((task) => task.manualId).filter(Boolean));
       const linkedManualTitles = new Set(tasks.filter((task) => task.manualId).map((task) => String(task.manualTitle || task.title || '').trim()).filter(Boolean));
@@ -2434,7 +2639,7 @@ window.__ModuleLoader__.load({
         return {
           ...task,
           boardKey: key,
-          status: override.accepted ? 'done' : override.status || task.status,
+          status: normalizeTaskStatus(override.accepted ? 'done' : override.status || task.status),
           accepted: Boolean(override.accepted) || override.status === 'done',
         };
       });
@@ -2443,11 +2648,11 @@ window.__ModuleLoader__.load({
         .filter((task) => task.status === 'review' || task.status === 'blocked' || task.status === 'doing')
         .sort((a, b) => (a.status === 'review' ? -1 : a.status === 'blocked' ? -0.5 : 0) - (b.status === 'review' ? -1 : b.status === 'blocked' ? -0.5 : 0))
         .slice(0, 5);
-      const openCount = counts.review + counts.blocked;
+      const openCount = counts.review + counts.blocked + counts.doing + counts.todo;
 
       const accept = (task) => {
         const key = task.boardKey || task.sessionId;
-        const next = { ...readTaskOverrides(), [key]: { ...(readTaskOverrides()[key] || {}), accepted: true, acceptedAt: Date.now() } };
+        const next = { ...readTaskOverrides(), [key]: { ...(readTaskOverrides()[key] || {}), status: 'done', accepted: true, acceptedAt: Date.now() } };
         setOverrides(next);
         writeTaskOverrides(next);
       };
@@ -2487,8 +2692,15 @@ window.__ModuleLoader__.load({
           ),
         );
 
-      const dockStyle = pos
-        ? { left: pos.x + 'px', top: pos.y + 'px', right: 'auto', bottom: 'auto' }
+      const anchor = pos || { x: window.innerWidth - 22, y: window.innerHeight - 124 };
+      const dockStyle = {
+        right: Math.max(8, window.innerWidth - anchor.x) + 'px',
+        bottom: Math.max(8, window.innerHeight - anchor.y) + 'px',
+        left: 'auto',
+        top: 'auto',
+      };
+      const panelStyle = open
+        ? { maxHeight: Math.max(120, Math.min(600, window.innerHeight * 0.72, anchor.y - 52)) + 'px' }
         : undefined;
 
       return h('div', {
@@ -2500,6 +2712,7 @@ window.__ModuleLoader__.load({
         open
           ? h('section', {
               className: 'ls-gt-panel',
+              style: panelStyle,
               'aria-label': t('taskBoard'),
               onPointerDown: (event) => {
                 if (event.target && event.target.closest && event.target.closest('button,a,input,textarea,select,.ls-gt-head')) return;
@@ -2534,7 +2747,7 @@ window.__ModuleLoader__.load({
                 h('div', { className: 'ls-gt-actions' },
                   h('span', { className: 'ls-gt-dragbadge' }, t('taskFloatDrag')),
                   h('button', { type: 'button', className: 'ls-gt-refresh', onClick: () => void load(), title: t('taskRefresh') }, loading ? '…' : '↻'),
-                  h('button', { type: 'button', className: 'ls-gt-close', onClick: () => { try { window.localStorage.removeItem(FLOAT_OPEN_KEY); } catch {} setOpen(false); }, title: t('taskClose') }, '×'),
+                  h('button', { type: 'button', className: 'ls-gt-close', onClick: () => setOpen(false), title: t('taskClose') }, '×'),
                 ),
               ),
               error
@@ -2557,11 +2770,7 @@ window.__ModuleLoader__.load({
           onPointerCancel: endDrag,
           onClick: () => {
             if (Date.now() < suppressClickRef.current) return;
-            setOpen((current) => {
-              const next = !current;
-              try { if (next) window.localStorage.setItem(FLOAT_OPEN_KEY, '1'); else window.localStorage.removeItem(FLOAT_OPEN_KEY); } catch {}
-              return next;
-            });
+            setOpen((current) => !current);
           },
           'aria-expanded': open,
           'aria-label': t('taskBoard'),
@@ -3351,7 +3560,7 @@ window.__ModuleLoader__.load({
     }
 
     function Panel(props) {
-      const { t, openSession, openSource, onFloat } = props;
+      const { t, openSession, openSource } = props;
       const [query, setQuery] = useState('');
       const [category, setCategory] = useState('pinned');
       const [pinned, setPinned] = useState(readPinned);
@@ -3363,6 +3572,7 @@ window.__ModuleLoader__.load({
       const [taskOverrides, setTaskOverrides] = useState(readTaskOverrides);
       const [manualTasks, setManualTasks] = useState(readManualTasks);
       const [taskToast, setTaskToast] = useState('');
+      const [floatVisible, setFloatVisible] = useFloatVisible();
       const [copied, setCopied] = useState('');
       const [tab, setTab] = useState('tasks');
       const [results, setResults] = useState({
@@ -3432,8 +3642,10 @@ window.__ModuleLoader__.load({
 
       useEffect(() => {
         const sync = () => {
-          setTaskOverrides(readTaskOverrides());
-          setManualTasks(readManualTasks());
+          const nextOverrides = readTaskOverrides();
+          setTaskOverrides((current) => (JSON.stringify(current) === JSON.stringify(nextOverrides) ? current : nextOverrides));
+          const nextManual = readManualTasks();
+          setManualTasks((current) => (JSON.stringify(current) === JSON.stringify(nextManual) ? current : nextManual));
         };
         window.addEventListener(TASK_EVENT, sync);
         return () => window.removeEventListener(TASK_EVENT, sync);
@@ -3469,7 +3681,7 @@ window.__ModuleLoader__.load({
             return {
               ...task,
               boardKey: key,
-              status: override.accepted ? 'done' : override.status || task.status,
+              status: normalizeTaskStatus(override.accepted ? 'done' : override.status || task.status),
               accepted: Boolean(override.accepted) || override.status === 'done',
               acceptedAt: override.acceptedAt || task.acceptedAt || undefined,
               priority: override.priority || task.priority || 'P2',
@@ -3480,9 +3692,10 @@ window.__ModuleLoader__.load({
 
       const acceptTask = useCallback(
         (task) => {
+          const key = task.boardKey || task.sessionId || task.id;
           setTaskOverrides((current) => ({
             ...current,
-            [task.boardKey || task.sessionId]: { ...(current[task.boardKey || task.sessionId] || {}), accepted: true, acceptedAt: Date.now() },
+            [key]: { ...(current[key] || {}), status: 'done', accepted: true, acceptedAt: Date.now() },
           }));
           setTaskToast(t('taskAcceptedToast'));
           window.setTimeout(() => setTaskToast(''), 1800);
@@ -3641,6 +3854,10 @@ window.__ModuleLoader__.load({
         }
       }, []);
 
+      const toggleFloat = useCallback(() => {
+        setFloatVisible(!floatVisible);
+      }, [floatVisible, setFloatVisible]);
+
       const taskBoardProps = {
         t,
         tasks: boardTasks,
@@ -3658,6 +3875,8 @@ window.__ModuleLoader__.load({
         onAddTask: addTask,
         onCopy: copy,
         copied,
+        floatVisible,
+        onToggleFloat: toggleFloat,
       };
 
       const togglePin = useCallback((id) => {
@@ -3965,11 +4184,7 @@ window.__ModuleLoader__.load({
                   onPage: (nextPage) => void loadResults(false, nextPage),
                 })
               : tab === 'tasks'
-                ? h(TaskBoard, {
-                    ...taskBoardProps,
-                    onExpand: () => {},
-                    onFloat,
-                  })
+                ? h(TaskBoard, { ...taskBoardProps })
               : tab === 'storm'
                 ? h(StormView, {
                     t,
@@ -4478,12 +4693,13 @@ window.__ModuleLoader__.load({
 .ls-tb-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 .ls-tb-refreshbtn{height:32px;padding:0 12px;font-size:11px;font-weight:500;background:var(--dsw-alias-bg-base);border:1px solid var(--dsw-alias-border-l2);color:var(--dsw-alias-label-primary)}
 .ls-tb-refreshbtn:hover{background:var(--dsw-alias-bg-layer-1);border-color:var(--dsw-alias-label-primary);color:var(--dsw-alias-label-primary)}
-.ls-tb-viewsw{display:flex;align-items:center;height:32px;border:1px solid var(--dsw-alias-border-l2);border-radius:9px;overflow:hidden;background:var(--dsw-alias-bg-base)}
-.ls-tb-viewbtn{appearance:none;border:0;background:none;color:var(--dsw-alias-label-primary);font:inherit;font-size:10.5px;height:100%;padding:0 10px;cursor:pointer;transition:background-color .16s ease,color .16s ease,opacity .16s ease}
-.ls-tb-viewbtn+.ls-tb-viewbtn{border-left:1px solid var(--dsw-alias-border-l1)}
-.ls-tb-viewbtn:not(.ls-tb-viewbtn-on):hover{background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary)}
-.ls-tb-viewbtn-on{background:var(--dsw-alias-label-primary);color:var(--dsw-alias-bg-base);font-weight:600}
-.ls-tb-viewbtn-on:hover{background:var(--dsw-alias-label-primary);color:var(--dsw-alias-bg-base);opacity:.86}
+.ls-tb-floatswitch{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 11px;border:1px solid var(--dsw-alias-border-l2);border-radius:9px;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-secondary);font:inherit;font-size:10.5px;cursor:pointer;white-space:nowrap}
+.ls-tb-floatswitch:hover{border-color:var(--dsw-alias-label-primary);color:var(--dsw-alias-label-primary)}
+.ls-tb-floatswitch-on{border-color:var(--dsw-alias-brand-primary);color:var(--dsw-alias-brand-primary);background:color-mix(in srgb,var(--dsw-alias-brand-primary) 8%,var(--dsw-alias-bg-base))}
+.ls-tb-switchtrack{position:relative;width:24px;height:14px;border-radius:999px;background:var(--dsw-alias-bg-layer-2);border:1px solid var(--dsw-alias-border-l1);flex:none;transition:background-color .15s ease,border-color .15s ease}
+.ls-tb-switchthumb{position:absolute;left:1px;top:1px;width:10px;height:10px;border-radius:50%;background:var(--dsw-alias-label-secondary);transition:transform .15s ease,background-color .15s ease}
+.ls-tb-floatswitch-on .ls-tb-switchtrack{background:var(--dsw-alias-brand-primary);border-color:var(--dsw-alias-brand-primary)}
+.ls-tb-floatswitch-on .ls-tb-switchthumb{transform:translateX(10px);background:var(--dsw-alias-bg-base)}
 .ls-tb-close{appearance:none;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-secondary);width:28px;height:28px;border-radius:50%;font-size:18px;line-height:1;cursor:pointer}
 .ls-tb-stats{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 .ls-tb-stat{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);border-radius:999px;padding:4px 9px;font-size:10.5px;color:var(--dsw-alias-label-secondary)}
@@ -4498,15 +4714,16 @@ window.__ModuleLoader__.load({
 .ls-tb-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .ls-tb-search{flex:1;min-width:200px}
 .ls-tb-filters{display:flex;gap:4px;flex-wrap:wrap}
-.ls-tb-board{display:grid;grid-template-columns:repeat(5,minmax(218px,1fr));gap:10px;align-items:start;overflow-x:auto;padding-bottom:6px}
-.ls-tb-col{min-width:0;border:1px solid var(--dsw-alias-border-l1);border-radius:14px;background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 62%,transparent);padding:9px;display:flex;flex-direction:column;gap:8px}
+.ls-tb-board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;align-items:start;overflow-x:auto;padding-bottom:6px}
+.ls-tb-col{min-width:0;border:1px solid var(--dsw-alias-border-l1);border-radius:14px;background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 62%,transparent);padding:9px;display:flex;flex-direction:column;gap:8px;transition:border-color .15s ease,background-color .15s ease}
+.ls-tb-col-drop{border-color:var(--dsw-alias-brand-primary);background:color-mix(in srgb,var(--dsw-alias-brand-primary) 7%,var(--dsw-alias-bg-base))}
 .ls-tb-colhead{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--dsw-alias-label-secondary);padding:2px 3px 3px}
 .ls-tb-colhead b{font-weight:550;color:var(--dsw-alias-label-primary)}
 .ls-tb-coldot{width:6px;height:6px;border-radius:50%;background:var(--dsw-alias-label-secondary)}
 .ls-tb-col-blocked .ls-tb-coldot{background:var(--dsw-alias-state-error-primary)}.ls-tb-col-review .ls-tb-coldot{background:var(--dsw-alias-state-warn-primary)}.ls-tb-col-doing .ls-tb-coldot{background:var(--dsw-alias-brand-primary)}.ls-tb-col-done .ls-tb-coldot{background:var(--dsw-alias-state-success-primary)}
 .ls-tb-colcount{margin-left:auto;font-size:9px;border:1px solid var(--dsw-alias-border-l1);border-radius:999px;padding:0 5px}
 .ls-tb-colempty{padding:20px 6px;text-align:center;font-size:10.5px;color:var(--dsw-alias-label-secondary);border:1px dashed var(--dsw-alias-border-l1);border-radius:9px}
-.ls-tb-card{display:flex;gap:0;border:1px solid var(--dsw-alias-border-l1);border-radius:11px;background:var(--dsw-alias-bg-base);overflow:hidden;transition:border-color .15s ease,transform .15s ease;cursor:pointer}
+.ls-tb-card{display:flex;gap:0;border:1px solid var(--dsw-alias-border-l1);border-radius:11px;background:var(--dsw-alias-bg-base);overflow:hidden;transition:border-color .15s ease,transform .15s ease;cursor:pointer;touch-action:pan-y;user-select:none}
 .ls-tb-card:hover{border-color:var(--dsw-alias-border-l2);transform:translateY(-1px)}
 .ls-tb-card-blocked{border-left:2px solid var(--dsw-alias-state-error-primary)}.ls-tb-card-review{border-left:2px solid var(--dsw-alias-state-warn-primary)}.ls-tb-card-doing{border-left:2px solid var(--dsw-alias-brand-primary)}.ls-tb-card-done{opacity:.82}
 .ls-tb-rail{display:flex;flex-direction:column;gap:1px;padding:6px 4px;border-right:1px solid var(--dsw-alias-border-l1);background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 55%,transparent);flex:none;width:31px}
@@ -4704,6 +4921,18 @@ window.__ModuleLoader__.load({
   .ls-grid,.ls-results-grid{gap:12px}
 }
 
+/* horizontal columns, vertical cards */
+.ls-tb-board{grid-template-columns:repeat(5,minmax(0,1fr))}
+.ls-tb-move{display:flex;align-items:center;gap:5px;font-size:9.5px;color:var(--dsw-alias-label-secondary);margin-top:1px}
+.ls-tb-move-select{background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l1);border-radius:6px;color:var(--dsw-alias-label-primary);cursor:pointer}
+.ls-tb-move-select{font-size:9.5px;padding:3px 5px;max-width:112px}
+.ls-tb-morebtn{appearance:none;border:1px dashed var(--dsw-alias-border-l1);background:none;color:var(--dsw-alias-label-secondary);border-radius:8px;font:inherit;font-size:10px;padding:6px 10px;cursor:pointer;width:100%}
+.ls-tb-morebtn:hover{color:var(--dsw-alias-label-primary);border-color:var(--dsw-alias-border-l2)}
+.ls-tb-ghost{position:fixed;z-index:1400;pointer-events:none;display:flex;align-items:center;gap:6px;max-width:240px;padding:7px 10px;border:1px solid var(--dsw-alias-border-l2);border-radius:9px;background:var(--dsw-alias-bg-base);box-shadow:0 10px 30px rgba(0,0,0,.28);font-size:11px;color:var(--dsw-alias-label-primary);opacity:.94}
+.ls-tb-ghost span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ls-tb-ghost em{margin-left:auto;font-style:normal;font-size:9px;color:var(--dsw-alias-brand-primary);border:1px solid currentColor;border-radius:999px;padding:1px 5px;white-space:nowrap}
+@media (max-width:900px){.ls-tb-board{grid-template-columns:repeat(5,minmax(200px,1fr))}}
+
 `;
 
     return {
@@ -4725,15 +4954,6 @@ window.__ModuleLoader__.load({
             console.warn('[loonggg-skills] startTask failed', error);
           }
         };
-        const openFloat = () => {
-          try { window.localStorage.setItem('loonggg-skills:float-open', '1'); } catch {}
-          window.dispatchEvent(new CustomEvent('loonggg-skills:open-float'));
-          try {
-            ctx.layout.selectPanel(null);
-          } catch (error) {
-            console.warn('[loonggg-skills] close panel failed', error);
-          }
-        };
         const openSource = (sessionId) => {
           try {
             ctx.uiWorkspace.openSession(sessionId);
@@ -4751,7 +4971,7 @@ window.__ModuleLoader__.load({
           ),
         );
         ctx.slots.inject('main', () =>
-          ctx.slots.register({ name: 'main', key: PANEL_KEY }, () => h(Panel, { t, openSession, openSource, onFloat: openFloat })),
+          ctx.slots.register({ name: 'main', key: PANEL_KEY }, () => h(Panel, { t, openSession, openSource })),
         );
         ctx.slots.inject('sidebar.panellist', () =>
           ctx.slots.register(

@@ -805,8 +805,6 @@ window.__ModuleLoader__.load({
     "body": "# 立体书 + 旁白 + 成片\n\n一本真正的纸艺立体书：papercraft 的 3D 渲染把每一跨做成\"印好的书页 + 立起来的纸零件\"，书页绕书脊翻动；每一跨有一段旁白，读完自动翻页；最后导出成 mp4。读者是 3–6 岁的孩子，所以画面要满、要一眼看懂，文字要短、要能听，故事要一口气讲得下去、不跳。\n\n输入只有两种——**一个主题**，或**一段文案**。两种都一路做到成片，中途不停下来等确认。\n\n`assets/wukong-book/` 是一本做完并验证过的样书（《孙悟空拜师学艺》，13 跨，带旁白和字幕卡）。它分两层：**引擎**（book.js、scene.js、index.html、text.js、harness.js、lib/、vendor/、narrate.mjs、export_video.py）原样复用；**世界**（story.js、palette.js、art.js、figures.js、spreads.js）按新故事重写。样书里的世界文件是\"怎么写\"的范例，不是零件目录：读它的做法，写你自己的零件。它的故事压缩在 13 跨里，是为了模板小巧；新书的页数和连贯性按第 1 节来，不照它的节奏。\n\n## 1. 两种入口，一条流水线\n\n**只给主题** → 你来写脚本（`references/story.md` 的\"从主题到故事\"）。读者看过第一本之后提的头一条就是这里：\"页与页之间的剧情还是感觉有点跳跃……你会跳很多剧情，导致很割裂，剧情脚本还是更丰富一些更好，哪怕制作的页数很多也没事。\"所以要求是这样三条：\n\n- **连着讲，不许跳**：先把整个故事一口气从头讲到尾，再按\"一个动作一幅画\"拆成页；两页之间不许藏着一件没画出来的事——换地方、过一夜、来新人、拿主意、出结果，各是一页。一般 20–30 跨，故事复杂就更多，不设上限。\n- **丰富**：地方、角色、道具各 3–5 个，道具先出现再使用；出现过的人和东西要再回来（孩子靠\"认出\"跟上故事）；\"三\"是孩子跟得住的数字。\n- **3–6 岁听得懂**（听得懂的词、短句、重复的句式、拟声词，不靠解释）。\n\n写进 `story.md`，然后直接往下做——用户要的是做完的书，脚本会出现在报告里。\n\n**给了文案** → 不改写，只拆分（`references/story.md` 的\"把文案拆成分镜\"）：一页一个画面一个动作，长句按逗号断行，超长的句子跨两页，每页配画面笔记；页数由文案决定，不设上限。只有朗读需要的断句、标点可以动；其余一字不改，动了要在报告里说明。\n\n两条路从 `story.js` 开始完全一样。\n\n## 2. 一路做到底\n\n\"直接制作\"的意思是：交给他一本做完的书和一条成片。一个几个小时的流程，每停一次就是一次来回，所以：脚本不等确认，音色用默认（样本顺手生成，他想换再说，1 分钟重录），成片直接导出，导出放后台。只有三种情况才停下来问：MiniMax 的 key 没有（本机在 `~/.zshenv`，见 `references/narration.md`）；文案有会影响画面的歧义（人名、结局）；文案不是给孩子的（真正的危险、死亡、复杂的梗）——这时说明你怎么淡化处理，再继续。\n\n最后给一份如实的报告：脚本在哪、用的音色、怎么打开网页、验证了什么、哪些没做或不完美。\n\n## 3. 流程：每一步都带验证\n\n1. **脚本** → `story.md`（给人读）+ `story.js`（书读的数据：`STORY = [{ key, n, title, mood, lines }]`）。验证：每跨 2–5 行、每行 ≤ 17 个全角字符、每跨 ≤ 85 字；每跨最后一句勾着下一页。然后 `scripts/check_story.py 项目目录` 把每一页的头尾打出来**连读一遍**：读到\"怎么就到这里了\"，中间就缺一页，补上再做（这会儿补一页只是一段文字，画做出来再补就要重做一跨）。\n2. **scaffold**：`cp -R <本 skill>/assets/wukong-book <项目目录>`。先别改任何东西：`scripts/check_page.py <项目目录> /tmp/frame.png \"\" 3.2` 看样书能开、无报错——这一步证明环境是通的，之后再出问题就不是环境的事。看通了就删掉复制来的 `audio/`：那是样书的旁白，按页码播放，留着会在新书的页上读旧故事。\n3. **纸张规格 + 调色**：在 `scene.js` 顶部的 PAPER SPEC 注释里按 papercraft §3 填一遍；`palette.js` 从故事的题材推颜色（桃花山是桃粉 + 苔绿 + 水青，海底、雪国、城市都要换），别沿用样书的。\n4. **零件与版式**（最花时间的一步）：`art.js` 写场景零件，`figures.js` 写人物，`spreads.js` 写每一跨站什么、页面印什么（`references/book-engine.md`）。一跨一跨来：写完一跨立刻 `check_page.py <项目目录> /tmp/frame.png \"page=N&still\" 3.2` 看帧，有问题当场改，不要攒到最后。\n5. **全书评审**：每跨一张 1920×1080（`still`，`scripts/shoot_all.py` 一次拍完并拼成联络表）、翻页的中间态、`measure.py`；按 papercraft §8 的清单过一遍；评审最多 3 轮（papercraft 的规矩，用完就停，剩下的如实写进报告）。\n6. **旁白**：`node narrate.mjs`（`references/narration.md`），只读每页的正文，不读标题（读者提过：先读标题打断了故事）。顺手 `--sample` 出几个音色放在 `audio/samples/` 供用户以后换。没有 key 时用 `--placeholder`（macOS `say`）先把播放、自动翻页、导出全部跑通，key 到了只需重录、重导出。录完 `scripts/verify_narration.py` 转写核对。\n7. **导出**：`/usr/bin/python3 export_video.py`（`references/export.md`）。先 `--until 2` 试两跨（约 1 分钟），确认音画对位、字幕卡和纸声都在，再出全片（5 分钟的片约 10 分钟，放后台跑）。全片先出到 `/tmp`（远景清楚以后母片约 1.1 GB），再用一条 `ffmpeg` 转成交付片（CRF 22，约 600 MB，约 2 分钟，见 `references/export.md`）——用户在意成片的大小。\n8. **交付**：报告 + 网页地址（起好服务）。\n\n## 4. 引擎与世界：哪些文件动、哪些不动\n\n| 文件 | 角色 | 新故事时 |\n|---|---|---|\n| `book.js` | 物理书：页码块、绕书脊翻页、每页零件的平叠与起落编排、文字面板 | 不动 |\n| `scene.js` | harness 配置、光线 mood、生活体（life）、旁白与自动翻页、镜头与字幕卡、UI | 改 PAPER SPEC、MOODS、LIFE 的种类；旁白、镜头（含 `farGain: 0`）、字幕卡那几段不动 |\n| `index.html` | 页面、纸标签 UI、字幕卡 | 基本不动 |\n| `text.js` | 文字块渲染 | 不动 |\n| `harness.js` `lib/` `vendor/` | papercraft 的渲染器与纸艺 kit（v0.6.0） | 不动；papercraft 升级了就从它的 template 重新复制 |\n| `narrate.mjs` `export_video.py` | 旁白合成（文字改了会自动重录那几页）、成片导出 | 不动 |\n| `story.js` `story.md` | 脚本 | 重写 |\n| `palette.js` | 颜色 | 重写 |\n| `art.js` | 场景零件：山、海平线、树、水、石头、建筑、道具 | 通用零件可留（hill、horizonStrip、mountain、skyThing、bush、grass、flowers、rock、wave、lantern、jar、steps、bird）；故事特有的重写。新写的宽背景（楼群、城墙、森林）照 `mountain` 的做法：40 px、`sharedCard` 只印一次 |\n| `figures.js` | 人物：纸偶骨架 `doll()` + 各角色 | 骨架留，角色重写（wukong 是范例） |\n| `spreads.js` | 每一跨的布局与页面印刷 | 重写（13 个 builder 是范例） |\n\n为什么这样分：引擎里写死了书页尺寸、翻页时间、平叠规则、旁白时序，这些和故事无关；世界文件里只有\"这一跨站了什么、印了什么\"。两者分开，新故事只需要关心后者，也不会因为改错引擎把翻页弄坏。\n\n## 5. 让它像一部动画\n\n纸只会绕折痕转（papercraft 法则 10），所以\"动画感\"不来自镜头内的角色动画，而来自节奏、镜头和声音。引擎里已经有四样，都是自动的：\n\n- **页多而短**：20–30 跨，每跨 2–4 行（≤ 60 字，旁白 10–15 秒），大约每 15 秒翻一次页。节奏是翻页的频率换来的。同一地点可以连用几跨、换一个姿势，读起来就像一个动作的几个镜头——过渡页正好这样做，几乎不增加布景。\n- **每跨一个镜头**（`scene.js` 的 `shot()`）：旁白期间相机缓慢推近、右摇或微微拉远，按跨轮换；翻页折平时柔和归位。走的是 harness 时钟，网页和成片一个样。\n- **片头片尾**：书名的字幕卡盖在开场上，最后一页读完出现\"完\"（网页里带\"再读一遍\"）。\n- **纸声**：每次翻页折起时一声很轻的纸声，由导出脚本铺在轨道上。\n\n原有的生活体（花瓣、鸟、雾、萤火虫）和树的摇摆继续负责\"画面是活的\"。不要用缩放、淡入、补间去伪造动作——那是 papercraft 的禁项。\n\n## 6. 写版式时心里要有的数（细节在 `references/book-engine.md`）\n\n- **坐标**：书脊在 x = 0，近边在 z = 9，1 单位 = 1 cm；书页 25 × 25。左页近处 d 1–10.6 是文字面板；弹起零件从 d 8（右页）/ d 10.4（左页）站到 d 23.5；高背景（山、海平线、洞墙）贴远边 d 23.2、`fold: 'front'`、最高 12（镜头推近后画框顶会压低一点，12 仍然是上限）。\n- **平叠**：往后折的零件合上时平躺在书页上，脚印是 x 方向宽 w、深度方向从 d 到 d + h。脚印压到更远的零件上，折痕就自动抬一层，所以脚印不能伸出书页（d + h ≤ 25），前后的山要像套娃一样一层层让开（`hills()` 的做法）。\n- **起落**：最近的后折零件先起后落，最远的先落后起；往前折的背景最先起、最后落。顺序引擎管。脚印压到别的零件上时引擎会自动把折痕抬高一层，这没问题；要避免的是把一个高零件整个塞进另一个零件的脚印里——抬得太高，它立起来时会穿过前面的东西。\n- **页面印刷**必须写在模块级的 `PRINTS[STORY[n].key] = { L, R }` 里，不能在 builder 运行时赋值。一张书页是在它第一次被做出来时印刷的，可能早于那一跨的布局运行——写在 builder 里，翻过去就是一张白页。\n- **相机**：俯角 50°、fov 26、书占画面宽约 78%；人物放大 1.2–1.3 倍，约占画高 8%，脸要朝镜头。从上面看，低头、跪姿会变成一团，让头抬起来。\n- **天空物**（太阳、月亮、云）贴在背景山上（`skyOn` + `attach`），不要用杆子立在地上，否则像棒棒糖。\n- **清晰度**：读者不接受任何地方发虚，远景也不例外。镜头只虚化镜头跟前的书沿（`lens.farGain: 0`：比主角更远的远山、海平线、天空物和主角一样清楚）；背景卡按 40 px/单位印（`base(paper, seed, 40)`）。样书第一版把远山印成 24 px、又让镜头虚化它，读者第一眼就说\"上半部分发虚\"。宽背景（山、海平线、洞墙）用 `sharedCard` 只印一次，几跨共用。\n\n## 7. 旁白与自动翻页的时序\n\n旁白读的是每页的正文——`narrate.mjs` 的 `spoken()` 把几行连成一段，\"——\"换成停顿；标题只印在文字面板上，不读。\n\n`scene.js` 里四个常量决定节奏：`VOICE_INTRO` 3.2 s（打开书、零件立起之后开始读第一跨；字幕卡在这之前退场）、`VOICE_DELAY` 1.2 s（翻到新一跨、立稳之后）、`VOICE_PAUSE` 0.8 s（读完到翻页）、`VOICE_HOLD` 4 s（最后一页读完，\"完\"出现，到成片结束）。网页里由 `<audio>` 的 `ended` 触发翻页；录制成片时同一套逻辑改走 harness 的固定时钟（`?capture`），页面把每段旁白的开始和每次翻页的时刻记在 `window.__book.voice.log`，导出脚本据此铺旁白和纸声。改这四个常量，网页和成片一起变。`?still` 关掉镜头运动和字幕卡（评审截图用）。\n\n一段旁白读完到翻页立稳的这段时间里，后台不再印刷别的跨（`scene.js` 的 `quietUntil`）。原因在 harness 的时钟：每帧最多走 50 ms，主线程被一次半秒的印刷卡住，页面的钟就慢半秒，按它排的翻页在真实时间里会迟到几秒。新零件印得慢时看 `__papercraft.printStats()`（按调用处报印刷耗时），把贵的宽背景交给 `sharedCard`。\n\n浏览器不允许没有点击就出声，所以页面的首次点击（\"点一下，听故事\"标签）才解锁声音；`?mute` 完全不出声；右上角\"旁白：开/关\"随时切换。\n\n## 8. 出问题时\n\n`references/pitfalls.md` 是做样书时踩过的坑（一行一个：现象 → 原因 → 解法），先查它。快速脚本都在 `scripts/`，都用 `/usr/bin/python3` 跑（只有 `verify_narration.py` 用 `~/.f5-venv/bin/python`，Whisper 在那个环境里）：\n\n- `check_story.py 项目目录`：脚本的尺寸和连读链——每一页一行（第一句 ‖ 最后一句），◆ 是尺寸不对，▲ 是可能缺了一页的地方（文案模式加 `--script`）。\n- `check_page.py 项目目录 /tmp/frame.png \"page=3\" 3.2`：起服务、加载、报页面错误、截图。papercraft 自带的 capture.py 遇到页面报错会等 5 分钟，先用这个。\n- `check_turns.py 项目目录 /tmp/turns 1 2 \"1.6,3,6\"`：从第 1 跨翻到第 2 跨，三个时刻的帧拼成一条；两个方向都看，确认翻过去的页面有印刷、近处不是一片米色。\n- `shoot_all.py 项目目录 /tmp/stills \"0-49\" \"\" 1920x1080`：一个浏览器走完全书，每跨立稳后截一张（文件名是 0 起的跨序号，比页面上印的页码小 1），再拼成 2×2 的联络表 `/tmp/stills/sheet_01-04.png …`。它在翻页后让时钟走 6.5 秒才截：3.05 秒后零件才开始起立，截早了远处的零件还平躺着，看着像人物躺倒、一大片米灰色的纸盖住画面（《偷吃人参果》第一轮评审大半的\"问题\"都是这个）。\n- `verify_narration.py 项目目录`：用本机 Whisper 把每段旁白转写回来和原文比对（只差同音字算通过）。\n- `check_voice_clock.py 项目目录 60`：网页里开着旁白读一分钟，报每跨\"读完到翻页\"隔了几秒（应在 0.8 秒上下，标 LATE 的就是被印刷卡住的）。\n\n**读者说哪里\"发虚 / 模糊\"**（通常会发一张画了红框的截图）：\n\n1. 把截图按原尺寸读，裁出他框的那一块，再从页面截同一块来比——先弄清那块画面是哪张卡（远景多半是贴远边的背景或天空物）。\n2. 先查那张卡自己的印刷比例（`art.js` 里它的 `base(paper, seed, px)`）。远景发虚多半是印得粗，不是镜头的事；镜头只排第二（`farGain` 是不是 0）。\n3. 只改他指的那一处，其余保持他验收过的样子。关掉整个镜头（`maxBlur: 0`、`chroma: 0`）、去掉雾、提高印刷比例（`?res=`）都不会让远景变清楚，只会让成片变大、网页变慢——这些\"顺手改的\"要撤回。\n4. 改完用同一块裁图对比给他看；成片比上一版大得多时按 `references/export.md` 再转一份。\n\n## 9. 交付前过一遍\n\n- [ ] 故事：`check_story.py` 没有 ◆；连读链读过，两页之间没有藏着的事（换地方、过一夜、来新人、拿主意都有自己的一页）；20–30 跨，或故事需要的更多\n- [ ] 每跨一张 1920×1080（`still`）看过；翻页两个方向看过；`check_page.py` 无 page error；`check_layout.py` 无 warning\n- [ ] 文字面板：标题在远端、行不溢出、没被镜头虚化；推近、摇镜时场景没有出框\n- [ ] 远景清楚：远山的山脊、海平线、天空物的边按 100 % 裁一块看，纸纹和笔触和主角一样清楚（样书第一版就是这里发虚）；镜头的书沿可以柔，别处不行\n- [ ] 翻页准时：网页里每段旁白读完 0.8 秒上下开始翻页（`check_voice_clock.py` 没有标 LATE 的）\n- [ ] 旁白：`verify_narration.py` 通过；抽听一段——直接读正文，没有先读标题；`audio/manifest.json` 的 `kind` 是 `minimax`（不是 `placeholder`）\n- [ ] 成片：`ffprobe` 时长对；语音起点和 `voice.log` 一致；片头有书名、片尾有\"完\"；翻页处有一声纸声；画面里没有按钮；交付的是转码后的那份（5 分钟约 600 MB，不是 1 GB 多的母片）\n- [ ] 报告写清：脚本、音色、怎么打开（http 命令）、快捷键、验证了什么、没做什么；没有 commit（除非用户要求）",
     "files": [
       "SKILL.md",
-      ".DS_Store",
-      "assets/.DS_Store",
       "assets/wukong-book/art.js",
       "assets/wukong-book/audio/manifest.json",
       "assets/wukong-book/audio/narration-01.mp3",
@@ -1005,6 +1003,18 @@ window.__ModuleLoader__.load({
         taskTodo: '待处理',
         taskDone: '已完成',
         taskAccept: '验收',
+        taskAiFeedback: 'AI 反馈',
+        taskManualUpdated: '更新',
+        taskFloatControlHint: '控制悬浮窗是否在其它页面显示',
+        taskFloatHide: '隐藏悬浮窗',
+        taskMoved: '已移到「{status}」',
+        taskMoveTo: '移到',
+        taskDragHandle: '拖动卡片到其它状态可改状态',
+        taskReviewHint: '点左侧「验收」或拖到已完成',
+        taskDetailToggle: '详情',
+        taskLoadMore: '再显示 {n} 条',
+        taskCollapseList: '收起',
+        taskDropHint: '松开以移到「{status}」',
         taskQuickAdd: '随手记一条待办，回车保存',
         taskAdd: '添加',
         taskWorkspaceAll: '全部工作区',
@@ -1252,6 +1262,18 @@ window.__ModuleLoader__.load({
         taskTodo: 'To do',
         taskDone: 'Done',
         taskAccept: 'Accept',
+        taskAiFeedback: 'AI feedback',
+        taskManualUpdated: 'Updated',
+        taskFloatControlHint: 'Controls whether the floating panel shows on other pages',
+        taskFloatHide: 'Hide floating panel',
+        taskMoved: 'Moved to {status}',
+        taskMoveTo: 'Move to',
+        taskDragHandle: 'Drag a card to another status to change it',
+        taskReviewHint: 'Click Accept or drag to Done',
+        taskDetailToggle: 'Details',
+        taskLoadMore: 'Show {n} more',
+        taskCollapseList: 'Collapse',
+        taskDropHint: 'Release to move to {status}',
         taskQuickAdd: 'Jot a todo and press Enter',
         taskAdd: 'Add',
         taskWorkspaceAll: 'All workspaces',
@@ -2195,6 +2217,15 @@ window.__ModuleLoader__.load({
       { id: 'done', label: 'taskDone' },
     ];
 
+    function normalizeTaskStatus(status) {
+      return TASK_COLUMNS.some((column) => column.id === status) ? status : 'todo';
+    }
+
+    function taskFeedbackAt(task) {
+      if (!task) return 0;
+      return Number(task.feedbackAt || task.lastReplyAt || task.updatedAt || task.createdAt || 0) || 0;
+    }
+
     function readTaskOverrides() {
       try {
         const parsed = JSON.parse(localStorage.getItem(TASK_KEY) || '{}');
@@ -2206,7 +2237,9 @@ window.__ModuleLoader__.load({
 
     function writeTaskOverrides(value) {
       try {
-        localStorage.setItem(TASK_KEY, JSON.stringify(value));
+        const next = JSON.stringify(value);
+        if (localStorage.getItem(TASK_KEY) === next) return;
+        localStorage.setItem(TASK_KEY, next);
         window.dispatchEvent(new CustomEvent(TASK_EVENT));
       } catch {
         /* private mode: the board still works for this visit */
@@ -2215,8 +2248,50 @@ window.__ModuleLoader__.load({
 
     const MANUAL_KEY = 'loonggg-skills:manual-tasks:v1';
     const TASK_EVENT = 'loonggg-skills:task-change';
-    const FLOAT_OPEN_KEY = 'loonggg-skills:float-open';
-    const FLOAT_POS_KEY = 'loonggg-skills:float-pos:v1';
+    const FLOAT_VISIBLE_KEY = 'loonggg-skills:float-visible:v1';
+    const FLOAT_PANEL_KEY = 'loonggg-skills:float-panel:v1';
+    const FLOAT_POS_KEY = 'loonggg-skills:float-pos:v2';
+    const FLOAT_EVENT = 'loonggg-skills:float-visible-change';
+
+    let floatVisibleMemory = null;
+    const floatVisibleListeners = new Set();
+
+    function readFloatVisible() {
+      try {
+        return window.localStorage.getItem(FLOAT_VISIBLE_KEY) === '1';
+      } catch {
+        return false;
+      }
+    }
+
+    function writeFloatVisible(value) {
+      floatVisibleMemory = Boolean(value);
+      try {
+        if (value) window.localStorage.setItem(FLOAT_VISIBLE_KEY, '1');
+        else window.localStorage.removeItem(FLOAT_VISIBLE_KEY);
+      } catch {
+        /* private mode */
+      }
+      for (const listener of [...floatVisibleListeners]) {
+        try { listener(floatVisibleMemory); } catch {}
+      }
+      try { window.dispatchEvent(new CustomEvent(FLOAT_EVENT)); } catch {}
+    }
+
+    function useFloatVisible() {
+      const [value, setValue] = useState(() => (floatVisibleMemory !== null ? floatVisibleMemory : readFloatVisible()));
+      useEffect(() => {
+        const listener = (next) => setValue(Boolean(next));
+        const sync = () => setValue(readFloatVisible());
+        floatVisibleListeners.add(listener);
+        window.addEventListener(FLOAT_EVENT, sync);
+        return () => {
+          floatVisibleListeners.delete(listener);
+          window.removeEventListener(FLOAT_EVENT, sync);
+        };
+      }, []);
+      return [value, writeFloatVisible];
+    }
 
     function readFloatPos() {
       try {
@@ -2250,7 +2325,9 @@ window.__ModuleLoader__.load({
 
     function writeManualTasks(value) {
       try {
-        localStorage.setItem(MANUAL_KEY, JSON.stringify(value));
+        const next = JSON.stringify(value);
+        if (localStorage.getItem(MANUAL_KEY) === next) return;
+        localStorage.setItem(MANUAL_KEY, next);
         window.dispatchEvent(new CustomEvent(TASK_EVENT));
       } catch {
         /* private mode: manual tasks last for this visit */
@@ -2472,7 +2549,7 @@ window.__ModuleLoader__.load({
     function TaskBoard(props) {
       const {
         t, tasks, state, error, loading, onReload, onAccept, onOpenSource, onStartTask, onRevealPath, onEditTask, onDeleteTask,
-        onMoveTask, onAddTask, onCopy, copied, onExpand, onFloat,
+        onMoveTask, onAddTask, onCopy, copied, floatVisible, onToggleFloat,
       } = props;
       const [filter, setFilter] = useState('all');
       const [query, setQuery] = useState('');
@@ -2484,6 +2561,12 @@ window.__ModuleLoader__.load({
       const [doneOpen, setDoneOpen] = useState(false);
       const [donePage, setDonePage] = useState(1);
       const [dragging, setDragging] = useState('');
+      const [dragOver, setDragOver] = useState('');
+      const [limits, setLimits] = useState({});
+      const [toast, setToast] = useState('');
+      const dragRef = useRef(null);
+      const suppressClickRef = useRef(0);
+      const toastTimerRef = useRef(0);
       const counts = taskCounts(tasks);
       const workspaces = Array.from(new Set(tasks.map((task) => task.workspace || t('taskNoWorkspace'))));
       const workspaceCounts = new Map();
@@ -2508,10 +2591,10 @@ window.__ModuleLoader__.load({
           (task.deliverables || []).map((file) => file.name).join(' '),
         ].join(' ').toLowerCase().includes(needle);
       });
-      const byStatus = (status) => visible.filter((task) => task.status === status);
-      const doneTasks = visible
-        .filter((task) => task.status === 'done')
-        .sort((a, b) => (b.acceptedAt || b.updatedAt || b.createdAt || 0) - (a.acceptedAt || a.updatedAt || a.createdAt || 0));
+      const byStatus = (status) => visible
+        .filter((task) => task.status === status)
+        .sort((a, b) => (taskFeedbackAt(b) - taskFeedbackAt(a)) || ((b.updatedAt || 0) - (a.updatedAt || 0)));
+      const doneTasks = byStatus('done');
       const DONE_PREVIEW = 10;
       const DONE_PAGE_SIZE = 20;
       const donePages = Math.max(1, Math.ceil(doneTasks.length / DONE_PAGE_SIZE));
@@ -2523,44 +2606,112 @@ window.__ModuleLoader__.load({
         else if (task.manual) onStartTask(task);
         else setDetailId(task.id);
       };
-      const viewButton = (id, label, action, active) =>
-        h('button', {
-          type: 'button',
-          className: 'ls-tb-viewbtn' + (active ? ' ls-tb-viewbtn-on' : ''),
-          onClick: action,
-        }, label);
+      useEffect(() => () => window.clearTimeout(toastTimerRef.current), []);
+
+      const showToast = (message) => {
+        setToast(message);
+        window.clearTimeout(toastTimerRef.current);
+        toastTimerRef.current = window.setTimeout(() => setToast(''), 1800);
+      };
+
+      const moveCard = (task, status) => {
+        if (!task || !status || status === task.status) return;
+        onMoveTask(task.id, status);
+        const label = t('task' + status[0].toUpperCase() + status.slice(1));
+        showToast(t('taskMoved').replace('{status}', label));
+      };
+
+      const beginCardDrag = (event, task) => {
+        if (event.button !== undefined && event.button !== 0) return;
+        const target = event.target;
+        if (target && target.closest && target.closest('button,a,input,textarea,select,label')) return;
+        dragRef.current = { id: task.id, task, pointerId: event.pointerId, sx: event.clientX, sy: event.clientY, moved: false };
+      };
+
+      const moveCardDrag = (event) => {
+        const dragState = dragRef.current;
+        if (!dragState) return;
+        if (!dragState.moved) {
+          if (Math.abs(event.clientX - dragState.sx) < 6 && Math.abs(event.clientY - dragState.sy) < 6) return;
+          dragState.moved = true;
+          try { event.currentTarget.setPointerCapture(dragState.pointerId); } catch {}
+          try { document.body.style.userSelect = 'none'; } catch {}
+        }
+        if (event.cancelable) event.preventDefault();
+        const hit = document.elementFromPoint(event.clientX, event.clientY);
+        const col = hit && hit.closest ? hit.closest('[data-task-status]') : null;
+        setDragOver(col ? col.getAttribute('data-task-status') : '');
+        setDragging(dragState.id);
+      };
+
+      const endCardDrag = (event, task) => {
+        const dragState = dragRef.current;
+        if (!dragState) return;
+        dragRef.current = null;
+        try {
+          if (event && event.currentTarget && event.currentTarget.releasePointerCapture) event.currentTarget.releasePointerCapture(dragState.pointerId);
+        } catch {}
+        try { document.body.style.userSelect = ''; } catch {}
+        const moved = Boolean(dragState.moved);
+        setDragging('');
+        setDragOver('');
+        if (!moved) return;
+        suppressClickRef.current = Date.now() + 300;
+        if (!event) return;
+        const hit = document.elementFromPoint(event.clientX, event.clientY);
+        const col = hit && hit.closest ? hit.closest('[data-task-status]') : null;
+        const over = col ? col.getAttribute('data-task-status') : '';
+        if (over) moveCard(task, over);
+      };
+
+      const cancelCardDrag = (event) => {
+        const dragState = dragRef.current;
+        if (!dragState) return;
+        dragRef.current = null;
+        try {
+          if (event && event.currentTarget && event.currentTarget.releasePointerCapture) event.currentTarget.releasePointerCapture(dragState.pointerId);
+        } catch {}
+        try { document.body.style.userSelect = ''; } catch {}
+        setDragging('');
+        setDragOver('');
+      };
 
       const card = (task) => {
         const allSteps = task.todos || [];
         const isExpanded = Boolean(expanded[task.id]);
         const visibleSteps = isExpanded ? allSteps : allSteps.slice(0, 3);
         const accepted = task.status === 'done' && task.accepted;
+        const doneWithoutAccept = task.status === 'done' && !task.accepted;
+        const feedbackAt = taskFeedbackAt(task);
         return h(
           'article',
           {
             key: task.id,
+            'data-task-id': task.id,
             className: 'ls-tb-card ls-tb-card-' + task.status + (dragging === task.id ? ' ls-tb-card-drag' : ''),
-            draggable: true,
             role: 'link',
             tabIndex: 0,
-            title: task.sessionId ? t('taskOpenSourceSession') : t('taskDetails'),
-            onClick: () => openTask(task),
-            onKeyDown: (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openTask(task); } },
-            onDragStart: (event) => {
-              event.dataTransfer.setData('text/plain', task.id);
-              event.dataTransfer.effectAllowed = 'move';
-              setDragging(task.id);
+            title: t('taskDragHandle'),
+            onPointerDown: (event) => beginCardDrag(event, task),
+            onPointerMove: moveCardDrag,
+            onPointerUp: (event) => endCardDrag(event, task),
+            onPointerCancel: cancelCardDrag,
+            onClick: (event) => {
+              if (Date.now() < suppressClickRef.current) return;
+              const target = event.target;
+              if (target && target.closest && target.closest('button,a,input,textarea,select,label')) return;
+              openTask(task);
             },
-            onDragEnd: () => setDragging(''),
+            onKeyDown: (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openTask(task); } },
           },
           h('div', { className: 'ls-tb-rail' },
             h('button', {
               type: 'button',
-              className: 'ls-tb-act ls-tb-act-accept' + (accepted ? ' ls-tb-act-done' : ''),
+              className: 'ls-tb-act ls-tb-act-accept' + (accepted || doneWithoutAccept ? ' ls-tb-act-done' : ''),
               title: accepted ? t('taskAccepted') : t('taskAccept'),
-              disabled: accepted,
-              onClick: (event) => { event.stopPropagation(); if (!accepted) onAccept(task); },
-            }, h('span', { className: 'ls-tb-act-ico' }, '✓'), h('span', null, accepted ? t('taskAccepted') : t('taskAccept'))),
+              disabled: accepted || doneWithoutAccept,
+              onClick: (event) => { event.stopPropagation(); if (!accepted && !doneWithoutAccept) onAccept(task); },
+            }, h('span', { className: 'ls-tb-act-ico' }, '✓'), h('span', null, doneWithoutAccept ? t('taskDone') : accepted ? t('taskAccepted') : t('taskAccept'))),
           ),
           h('div', { className: 'ls-tb-body' },
             h('div', { className: 'ls-tb-top' },
@@ -2571,7 +2722,7 @@ window.__ModuleLoader__.load({
                   task.workspace ? h('span', null, task.workspace) : null,
                   task.manual ? h('span', { className: 'ls-tb-manual' }, t('taskManual')) : null,
                   task.schedule ? h('span', { className: 'ls-tb-schedbadge' }, '⏰ ' + scheduleLabel(task.schedule)) : null,
-                  h('span', null, taskAgo(task.updatedAt, t)),
+                  h('span', { title: feedbackAt ? new Date(feedbackAt).toLocaleString('zh-CN') : '' }, (task.manual ? t('taskManualUpdated') : t('taskAiFeedback')) + ' ' + taskAgo(feedbackAt, t)),
                 ),
               ),
               h('div', { className: 'ls-tb-topbtns' },
@@ -2639,6 +2790,16 @@ window.__ModuleLoader__.load({
                   )
                 : h('span', { className: 'ls-tb-nodeliver' }, t('taskNoDeliverables')),
             ),
+            h('div', { className: 'ls-tb-move' },
+              h('span', null, t('taskMoveTo')),
+              h('select', {
+                className: 'ls-tb-select ls-tb-move-select',
+                value: task.status,
+                'aria-label': t('taskMoveTo'),
+                onClick: (event) => event.stopPropagation(),
+                onChange: (event) => { event.stopPropagation(); moveCard(task, event.target.value); },
+              }, TASK_COLUMNS.map((column) => h('option', { key: column.id, value: column.id }, t(column.label)))),
+            ),
             task.manual && task.status === 'todo'
               ? h('div', { className: 'ls-tb-manage' },
                   h('button', {
@@ -2678,16 +2839,24 @@ window.__ModuleLoader__.load({
               onClick: () => setCreating(blankCreating(defaultCwd)),
             }, '+ ' + t('taskNew')),
             h('button', { type: 'button', className: 'ls-btn ls-tb-refreshbtn', onClick: () => onReload(true) }, loading ? t('taskScanning') : '↻ ' + t('taskRefresh')),
-            h('div', { className: 'ls-tb-viewsw' },
-              viewButton('full', t('taskOpenFull'), onExpand, true),
-              viewButton('float', t('taskFloat'), onFloat, false),
+            h('button', {
+              type: 'button',
+              role: 'switch',
+              'aria-checked': Boolean(floatVisible),
+              className: 'ls-tb-floatswitch' + (floatVisible ? ' ls-tb-floatswitch-on' : ''),
+              title: t('taskFloatControlHint'),
+              onClick: onToggleFloat,
+            },
+              h('span', { className: 'ls-tb-switchtrack', 'aria-hidden': 'true' }, h('i', { className: 'ls-tb-switchthumb' })),
+              h('span', null, t('taskFloat')),
             ),
           ),
         ),
         h('div', { className: 'ls-tb-stats' },
           h('span', { className: 'ls-tb-stat' }, t('taskReview'), h('b', null, String(counts.review))),
-          h('span', { className: 'ls-tb-stat ls-tb-stat-block' }, t('taskBlocked'), h('b', null, String(counts.blocked))),
+          h('span', { className: 'ls-tb-stat' }, t('taskTodo'), h('b', null, String(counts.todo))),
           h('span', { className: 'ls-tb-stat' }, t('taskDoing'), h('b', null, String(counts.doing))),
+          h('span', { className: 'ls-tb-stat ls-tb-stat-block' }, t('taskBlocked'), h('b', null, String(counts.blocked))),
           h('span', { className: 'ls-tb-stat' }, t('taskDone'), h('b', null, String(counts.done))),
           h('span', { className: 'ls-tb-scanned' }, t('taskScanned').replace('{n}', String(state.sessionCount || 0))),
         ),
@@ -2728,7 +2897,7 @@ window.__ModuleLoader__.load({
               )
             : null,
           h('div', { className: 'ls-tb-filters' },
-            ['all', 'review', 'blocked', 'doing', 'done'].map((value) =>
+            ['all', 'todo', 'doing', 'blocked', 'review', 'done'].map((value) =>
               h('button', {
                 key: value,
                 type: 'button',
@@ -2755,21 +2924,15 @@ window.__ModuleLoader__.load({
               : h('div', { className: 'ls-tb-board' },
                   TASK_COLUMNS.map((column) => {
                     const items = byStatus(column.id);
-                    const shownItems = column.id === 'done' ? items.slice(0, DONE_PREVIEW) : items;
+                    const defaultLimit = column.id === 'done' ? DONE_PREVIEW : 20;
+                    const limit = limits[column.id] || defaultLimit;
+                    const shownItems = items.slice(0, limit);
+                    const remaining = items.length - shownItems.length;
                     if (filter !== 'all' && filter !== column.id) return null;
                     return h('div', {
                       key: column.id,
-                      className: 'ls-tb-col ls-tb-col-' + column.id,
-                      onDragOver: (event) => {
-                        event.preventDefault();
-                        event.dataTransfer.dropEffect = 'move';
-                      },
-                      onDrop: (event) => {
-                        event.preventDefault();
-                        const taskId = event.dataTransfer.getData('text/plain');
-                        if (taskId) onMoveTask(taskId, column.id);
-                        setDragging('');
-                      },
+                      className: 'ls-tb-col ls-tb-col-' + column.id + (dragOver === column.id ? ' ls-tb-col-drop' : ''),
+                      'data-task-status': column.id,
                     },
                       h('div', { className: 'ls-tb-colhead' },
                         h('span', { className: 'ls-tb-coldot' }),
@@ -2785,7 +2948,22 @@ window.__ModuleLoader__.load({
                           : null,
                       ),
                       shownItems.length > 0
-                        ? shownItems.map(card)
+                        ? h(React.Fragment, null,
+                            shownItems.map(card),
+                            remaining > 0
+                              ? h('button', {
+                                  type: 'button',
+                                  className: 'ls-tb-morebtn',
+                                  onClick: () => setLimits((current) => ({ ...current, [column.id]: items.length })),
+                                }, t('taskLoadMore').replace('{n}', String(remaining)))
+                              : (items.length > defaultLimit && limit > defaultLimit
+                                  ? h('button', {
+                                      type: 'button',
+                                      className: 'ls-tb-morebtn',
+                                      onClick: () => setLimits((current) => ({ ...current, [column.id]: defaultLimit })),
+                                    }, t('taskCollapseList'))
+                                  : null),
+                          )
                         : h('div', { className: 'ls-tb-colempty' },
                             column.id === 'todo' && !needle && filter === 'all'
                               ? h('button', {
@@ -2881,8 +3059,7 @@ window.__ModuleLoader__.load({
                       if (!creating.at) return;
                       const when = new Date(creating.at);
                       if (Number.isNaN(when.getTime()) || when.getTime() <= Date.now()) {
-                        setTaskToast(t('taskSchedulePast'));
-                        window.setTimeout(() => setTaskToast(''), 2200);
+                        showToast(t('taskSchedulePast'));
                         return;
                       }
                       schedule = {
@@ -3045,6 +3222,13 @@ window.__ModuleLoader__.load({
               ),
             )
           : null,
+        dragging && dragRef.current && dragRef.current.task
+          ? h('div', { className: 'ls-tb-ghost' },
+              h('span', null, dragRef.current.task.title),
+              dragOver ? h('em', null, t('task' + dragOver[0].toUpperCase() + dragOver.slice(1))) : null,
+            )
+          : null,
+        toast ? h('div', { className: 'ls-tb-toast' }, toast) : null,
         detail
           ? h(
               'div',
@@ -3160,9 +3344,9 @@ window.__ModuleLoader__.load({
                   h('button', {
                     type: 'button',
                     className: 'ls-btn ls-btn-primary',
-                    disabled: detail.status === 'done' && detail.accepted,
-                    onClick: () => { onAccept(detail); setDetailId(''); },
-                  }, detail.status === 'done' && detail.accepted ? t('taskAccepted') : t('taskAccept')),
+                    disabled: detail.status === 'done',
+                    onClick: () => { if (detail.status !== 'done') { onAccept(detail); setDetailId(''); } },
+                  }, detail.status === 'done' ? (detail.accepted ? t('taskAccepted') : t('taskDone')) : t('taskAccept')),
                 ),
               ),
             )
@@ -3209,8 +3393,9 @@ window.__ModuleLoader__.load({
 `;
     function GlobalTaskDock(props) {
       const { t, openSource, startTask } = props;
+      const [visible, setFloatVisible] = useFloatVisible();
       const [open, setOpen] = useState(() => {
-        try { return window.localStorage.getItem(FLOAT_OPEN_KEY) === '1'; } catch { return false; }
+        try { return window.localStorage.getItem(FLOAT_PANEL_KEY) === '1'; } catch { return false; }
       });
       const [tasks, setTasks] = useState([]);
       const [overrides, setOverrides] = useState(readTaskOverrides);
@@ -3223,13 +3408,25 @@ window.__ModuleLoader__.load({
       const [pos, setPos] = useState(readFloatPos);
       const [dragging, setDragging] = useState(false);
 
-      const clampFloat = (x, y) => {
+      // Bottom-right anchored: x/y is the bottom-right corner of the whole dock.
+      // Expanding grows up and to the left; collapsing keeps the pill at the
+      // same bottom-right corner instead of snapping to the top-left.
+      const pillSize = () => {
+        const pill = dockRef.current ? dockRef.current.querySelector('.ls-gt-pill') : null;
+        const rect = pill ? pill.getBoundingClientRect() : null;
+        return { width: rect ? rect.width : 96, height: rect ? rect.height : 32 };
+      };
+
+      const clampFloat = (x, y, opened) => {
         const rect = dockRef.current ? dockRef.current.getBoundingClientRect() : null;
-        const width = Math.max(120, rect ? rect.width : 350);
-        const height = Math.max(60, rect ? rect.height : 220);
+        const pill = pillSize();
+        const width = opened && rect ? Math.max(rect.width, 200) : pill.width;
+        const height = opened && rect ? Math.max(rect.height, 120) : pill.height;
+        const maxX = Math.max(width + 8, window.innerWidth - 8);
+        const maxY = Math.max(height + 8, window.innerHeight - 8);
         return {
-          x: Math.max(8, Math.min(x, Math.max(8, window.innerWidth - width - 8))),
-          y: Math.max(8, Math.min(y, Math.max(8, window.innerHeight - height - 8))),
+          x: Math.min(Math.max(x, width + 8), maxX),
+          y: Math.min(Math.max(y, height + 8), maxY),
         };
       };
 
@@ -3240,8 +3437,8 @@ window.__ModuleLoader__.load({
         if (!node) return;
         const rect = node.getBoundingClientRect();
         dragRef.current = {
-          dx: event.clientX - rect.left,
-          dy: event.clientY - rect.top,
+          dx: rect.right - event.clientX,
+          dy: rect.bottom - event.clientY,
           sx: event.clientX,
           sy: event.clientY,
           moved: false,
@@ -3255,7 +3452,7 @@ window.__ModuleLoader__.load({
         if (!dragRef.current) return;
         const drag = dragRef.current;
         if (Math.abs(event.clientX - drag.sx) > 3 || Math.abs(event.clientY - drag.sy) > 3) drag.moved = true;
-        setPos(clampFloat(event.clientX - drag.dx, event.clientY - drag.dy));
+        setPos(clampFloat(event.clientX + drag.dx, event.clientY + drag.dy, open));
       };
 
       const endDrag = () => {
@@ -3276,27 +3473,34 @@ window.__ModuleLoader__.load({
       };
 
       useEffect(() => {
-        if (!open) return;
+        if (!visible || !open) return;
         setPos((current) => {
           if (!current) return current;
-          const next = clampFloat(current.x, current.y);
+          const next = clampFloat(current.x, current.y, true);
           if (next.x !== current.x || next.y !== current.y) writeFloatPos(next);
           return next;
         });
-      }, [open]);
+      }, [visible, open]);
 
       useEffect(() => {
         const onResize = () => {
           setPos((current) => {
             if (!current) return current;
-            const next = clampFloat(current.x, current.y);
+            const next = clampFloat(current.x, current.y, open);
             writeFloatPos(next);
             return next;
           });
         };
         window.addEventListener('resize', onResize);
         return () => window.removeEventListener('resize', onResize);
-      }, []);
+      }, [open]);
+
+      useEffect(() => {
+        try {
+          if (open) window.localStorage.setItem(FLOAT_PANEL_KEY, '1');
+          else window.localStorage.removeItem(FLOAT_PANEL_KEY);
+        } catch {}
+      }, [open]);
 
       const load = useCallback(async () => {
         setLoading(true);
@@ -3316,24 +3520,23 @@ window.__ModuleLoader__.load({
       }, []);
 
       useEffect(() => {
+        if (!visible) return undefined;
         void load();
         const timer = window.setInterval(() => void load(), 30000);
         const sync = () => {
-          setOverrides(readTaskOverrides());
-          setManual(readManualTasks());
-        };
-        const openFloat = () => {
-          try { window.localStorage.setItem(FLOAT_OPEN_KEY, '1'); } catch {}
-          setOpen(true);
+          const nextOverrides = readTaskOverrides();
+          setOverrides((current) => (JSON.stringify(current) === JSON.stringify(nextOverrides) ? current : nextOverrides));
+          const nextManual = readManualTasks();
+          setManual((current) => (JSON.stringify(current) === JSON.stringify(nextManual) ? current : nextManual));
         };
         window.addEventListener(TASK_EVENT, sync);
-        window.addEventListener('loonggg-skills:open-float', openFloat);
         return () => {
           window.clearInterval(timer);
           window.removeEventListener(TASK_EVENT, sync);
-          window.removeEventListener('loonggg-skills:open-float', openFloat);
         };
-      }, [load]);
+      }, [load, visible]);
+
+      if (!visible) return null;
 
       const linkedManualIds = new Set(tasks.map((task) => task.manualId).filter(Boolean));
       const linkedManualTitles = new Set(tasks.filter((task) => task.manualId).map((task) => String(task.manualTitle || task.title || '').trim()).filter(Boolean));
@@ -3346,7 +3549,7 @@ window.__ModuleLoader__.load({
         return {
           ...task,
           boardKey: key,
-          status: override.accepted ? 'done' : override.status || task.status,
+          status: normalizeTaskStatus(override.accepted ? 'done' : override.status || task.status),
           accepted: Boolean(override.accepted) || override.status === 'done',
         };
       });
@@ -3355,11 +3558,11 @@ window.__ModuleLoader__.load({
         .filter((task) => task.status === 'review' || task.status === 'blocked' || task.status === 'doing')
         .sort((a, b) => (a.status === 'review' ? -1 : a.status === 'blocked' ? -0.5 : 0) - (b.status === 'review' ? -1 : b.status === 'blocked' ? -0.5 : 0))
         .slice(0, 5);
-      const openCount = counts.review + counts.blocked;
+      const openCount = counts.review + counts.blocked + counts.doing + counts.todo;
 
       const accept = (task) => {
         const key = task.boardKey || task.sessionId;
-        const next = { ...readTaskOverrides(), [key]: { ...(readTaskOverrides()[key] || {}), accepted: true, acceptedAt: Date.now() } };
+        const next = { ...readTaskOverrides(), [key]: { ...(readTaskOverrides()[key] || {}), status: 'done', accepted: true, acceptedAt: Date.now() } };
         setOverrides(next);
         writeTaskOverrides(next);
       };
@@ -3399,8 +3602,15 @@ window.__ModuleLoader__.load({
           ),
         );
 
-      const dockStyle = pos
-        ? { left: pos.x + 'px', top: pos.y + 'px', right: 'auto', bottom: 'auto' }
+      const anchor = pos || { x: window.innerWidth - 22, y: window.innerHeight - 124 };
+      const dockStyle = {
+        right: Math.max(8, window.innerWidth - anchor.x) + 'px',
+        bottom: Math.max(8, window.innerHeight - anchor.y) + 'px',
+        left: 'auto',
+        top: 'auto',
+      };
+      const panelStyle = open
+        ? { maxHeight: Math.max(120, Math.min(600, window.innerHeight * 0.72, anchor.y - 52)) + 'px' }
         : undefined;
 
       return h('div', {
@@ -3412,6 +3622,7 @@ window.__ModuleLoader__.load({
         open
           ? h('section', {
               className: 'ls-gt-panel',
+              style: panelStyle,
               'aria-label': t('taskBoard'),
               onPointerDown: (event) => {
                 if (event.target && event.target.closest && event.target.closest('button,a,input,textarea,select,.ls-gt-head')) return;
@@ -3446,7 +3657,7 @@ window.__ModuleLoader__.load({
                 h('div', { className: 'ls-gt-actions' },
                   h('span', { className: 'ls-gt-dragbadge' }, t('taskFloatDrag')),
                   h('button', { type: 'button', className: 'ls-gt-refresh', onClick: () => void load(), title: t('taskRefresh') }, loading ? '…' : '↻'),
-                  h('button', { type: 'button', className: 'ls-gt-close', onClick: () => { try { window.localStorage.removeItem(FLOAT_OPEN_KEY); } catch {} setOpen(false); }, title: t('taskClose') }, '×'),
+                  h('button', { type: 'button', className: 'ls-gt-close', onClick: () => setOpen(false), title: t('taskClose') }, '×'),
                 ),
               ),
               error
@@ -3469,11 +3680,7 @@ window.__ModuleLoader__.load({
           onPointerCancel: endDrag,
           onClick: () => {
             if (Date.now() < suppressClickRef.current) return;
-            setOpen((current) => {
-              const next = !current;
-              try { if (next) window.localStorage.setItem(FLOAT_OPEN_KEY, '1'); else window.localStorage.removeItem(FLOAT_OPEN_KEY); } catch {}
-              return next;
-            });
+            setOpen((current) => !current);
           },
           'aria-expanded': open,
           'aria-label': t('taskBoard'),
@@ -4263,7 +4470,7 @@ window.__ModuleLoader__.load({
     }
 
     function Panel(props) {
-      const { t, openSession, openSource, onFloat } = props;
+      const { t, openSession, openSource } = props;
       const [query, setQuery] = useState('');
       const [category, setCategory] = useState('pinned');
       const [pinned, setPinned] = useState(readPinned);
@@ -4275,6 +4482,7 @@ window.__ModuleLoader__.load({
       const [taskOverrides, setTaskOverrides] = useState(readTaskOverrides);
       const [manualTasks, setManualTasks] = useState(readManualTasks);
       const [taskToast, setTaskToast] = useState('');
+      const [floatVisible, setFloatVisible] = useFloatVisible();
       const [copied, setCopied] = useState('');
       const [tab, setTab] = useState('tasks');
       const [results, setResults] = useState({
@@ -4344,8 +4552,10 @@ window.__ModuleLoader__.load({
 
       useEffect(() => {
         const sync = () => {
-          setTaskOverrides(readTaskOverrides());
-          setManualTasks(readManualTasks());
+          const nextOverrides = readTaskOverrides();
+          setTaskOverrides((current) => (JSON.stringify(current) === JSON.stringify(nextOverrides) ? current : nextOverrides));
+          const nextManual = readManualTasks();
+          setManualTasks((current) => (JSON.stringify(current) === JSON.stringify(nextManual) ? current : nextManual));
         };
         window.addEventListener(TASK_EVENT, sync);
         return () => window.removeEventListener(TASK_EVENT, sync);
@@ -4381,7 +4591,7 @@ window.__ModuleLoader__.load({
             return {
               ...task,
               boardKey: key,
-              status: override.accepted ? 'done' : override.status || task.status,
+              status: normalizeTaskStatus(override.accepted ? 'done' : override.status || task.status),
               accepted: Boolean(override.accepted) || override.status === 'done',
               acceptedAt: override.acceptedAt || task.acceptedAt || undefined,
               priority: override.priority || task.priority || 'P2',
@@ -4392,9 +4602,10 @@ window.__ModuleLoader__.load({
 
       const acceptTask = useCallback(
         (task) => {
+          const key = task.boardKey || task.sessionId || task.id;
           setTaskOverrides((current) => ({
             ...current,
-            [task.boardKey || task.sessionId]: { ...(current[task.boardKey || task.sessionId] || {}), accepted: true, acceptedAt: Date.now() },
+            [key]: { ...(current[key] || {}), status: 'done', accepted: true, acceptedAt: Date.now() },
           }));
           setTaskToast(t('taskAcceptedToast'));
           window.setTimeout(() => setTaskToast(''), 1800);
@@ -4553,6 +4764,10 @@ window.__ModuleLoader__.load({
         }
       }, []);
 
+      const toggleFloat = useCallback(() => {
+        setFloatVisible(!floatVisible);
+      }, [floatVisible, setFloatVisible]);
+
       const taskBoardProps = {
         t,
         tasks: boardTasks,
@@ -4570,6 +4785,8 @@ window.__ModuleLoader__.load({
         onAddTask: addTask,
         onCopy: copy,
         copied,
+        floatVisible,
+        onToggleFloat: toggleFloat,
       };
 
       const togglePin = useCallback((id) => {
@@ -4877,11 +5094,7 @@ window.__ModuleLoader__.load({
                   onPage: (nextPage) => void loadResults(false, nextPage),
                 })
               : tab === 'tasks'
-                ? h(TaskBoard, {
-                    ...taskBoardProps,
-                    onExpand: () => {},
-                    onFloat,
-                  })
+                ? h(TaskBoard, { ...taskBoardProps })
               : tab === 'storm'
                 ? h(StormView, {
                     t,
@@ -5390,12 +5603,13 @@ window.__ModuleLoader__.load({
 .ls-tb-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 .ls-tb-refreshbtn{height:32px;padding:0 12px;font-size:11px;font-weight:500;background:var(--dsw-alias-bg-base);border:1px solid var(--dsw-alias-border-l2);color:var(--dsw-alias-label-primary)}
 .ls-tb-refreshbtn:hover{background:var(--dsw-alias-bg-layer-1);border-color:var(--dsw-alias-label-primary);color:var(--dsw-alias-label-primary)}
-.ls-tb-viewsw{display:flex;align-items:center;height:32px;border:1px solid var(--dsw-alias-border-l2);border-radius:9px;overflow:hidden;background:var(--dsw-alias-bg-base)}
-.ls-tb-viewbtn{appearance:none;border:0;background:none;color:var(--dsw-alias-label-primary);font:inherit;font-size:10.5px;height:100%;padding:0 10px;cursor:pointer;transition:background-color .16s ease,color .16s ease,opacity .16s ease}
-.ls-tb-viewbtn+.ls-tb-viewbtn{border-left:1px solid var(--dsw-alias-border-l1)}
-.ls-tb-viewbtn:not(.ls-tb-viewbtn-on):hover{background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary)}
-.ls-tb-viewbtn-on{background:var(--dsw-alias-label-primary);color:var(--dsw-alias-bg-base);font-weight:600}
-.ls-tb-viewbtn-on:hover{background:var(--dsw-alias-label-primary);color:var(--dsw-alias-bg-base);opacity:.86}
+.ls-tb-floatswitch{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 11px;border:1px solid var(--dsw-alias-border-l2);border-radius:9px;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-secondary);font:inherit;font-size:10.5px;cursor:pointer;white-space:nowrap}
+.ls-tb-floatswitch:hover{border-color:var(--dsw-alias-label-primary);color:var(--dsw-alias-label-primary)}
+.ls-tb-floatswitch-on{border-color:var(--dsw-alias-brand-primary);color:var(--dsw-alias-brand-primary);background:color-mix(in srgb,var(--dsw-alias-brand-primary) 8%,var(--dsw-alias-bg-base))}
+.ls-tb-switchtrack{position:relative;width:24px;height:14px;border-radius:999px;background:var(--dsw-alias-bg-layer-2);border:1px solid var(--dsw-alias-border-l1);flex:none;transition:background-color .15s ease,border-color .15s ease}
+.ls-tb-switchthumb{position:absolute;left:1px;top:1px;width:10px;height:10px;border-radius:50%;background:var(--dsw-alias-label-secondary);transition:transform .15s ease,background-color .15s ease}
+.ls-tb-floatswitch-on .ls-tb-switchtrack{background:var(--dsw-alias-brand-primary);border-color:var(--dsw-alias-brand-primary)}
+.ls-tb-floatswitch-on .ls-tb-switchthumb{transform:translateX(10px);background:var(--dsw-alias-bg-base)}
 .ls-tb-close{appearance:none;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-secondary);width:28px;height:28px;border-radius:50%;font-size:18px;line-height:1;cursor:pointer}
 .ls-tb-stats{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 .ls-tb-stat{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);border-radius:999px;padding:4px 9px;font-size:10.5px;color:var(--dsw-alias-label-secondary)}
@@ -5410,15 +5624,16 @@ window.__ModuleLoader__.load({
 .ls-tb-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .ls-tb-search{flex:1;min-width:200px}
 .ls-tb-filters{display:flex;gap:4px;flex-wrap:wrap}
-.ls-tb-board{display:grid;grid-template-columns:repeat(5,minmax(218px,1fr));gap:10px;align-items:start;overflow-x:auto;padding-bottom:6px}
-.ls-tb-col{min-width:0;border:1px solid var(--dsw-alias-border-l1);border-radius:14px;background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 62%,transparent);padding:9px;display:flex;flex-direction:column;gap:8px}
+.ls-tb-board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;align-items:start;overflow-x:auto;padding-bottom:6px}
+.ls-tb-col{min-width:0;border:1px solid var(--dsw-alias-border-l1);border-radius:14px;background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 62%,transparent);padding:9px;display:flex;flex-direction:column;gap:8px;transition:border-color .15s ease,background-color .15s ease}
+.ls-tb-col-drop{border-color:var(--dsw-alias-brand-primary);background:color-mix(in srgb,var(--dsw-alias-brand-primary) 7%,var(--dsw-alias-bg-base))}
 .ls-tb-colhead{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--dsw-alias-label-secondary);padding:2px 3px 3px}
 .ls-tb-colhead b{font-weight:550;color:var(--dsw-alias-label-primary)}
 .ls-tb-coldot{width:6px;height:6px;border-radius:50%;background:var(--dsw-alias-label-secondary)}
 .ls-tb-col-blocked .ls-tb-coldot{background:var(--dsw-alias-state-error-primary)}.ls-tb-col-review .ls-tb-coldot{background:var(--dsw-alias-state-warn-primary)}.ls-tb-col-doing .ls-tb-coldot{background:var(--dsw-alias-brand-primary)}.ls-tb-col-done .ls-tb-coldot{background:var(--dsw-alias-state-success-primary)}
 .ls-tb-colcount{margin-left:auto;font-size:9px;border:1px solid var(--dsw-alias-border-l1);border-radius:999px;padding:0 5px}
 .ls-tb-colempty{padding:20px 6px;text-align:center;font-size:10.5px;color:var(--dsw-alias-label-secondary);border:1px dashed var(--dsw-alias-border-l1);border-radius:9px}
-.ls-tb-card{display:flex;gap:0;border:1px solid var(--dsw-alias-border-l1);border-radius:11px;background:var(--dsw-alias-bg-base);overflow:hidden;transition:border-color .15s ease,transform .15s ease;cursor:pointer}
+.ls-tb-card{display:flex;gap:0;border:1px solid var(--dsw-alias-border-l1);border-radius:11px;background:var(--dsw-alias-bg-base);overflow:hidden;transition:border-color .15s ease,transform .15s ease;cursor:pointer;touch-action:pan-y;user-select:none}
 .ls-tb-card:hover{border-color:var(--dsw-alias-border-l2);transform:translateY(-1px)}
 .ls-tb-card-blocked{border-left:2px solid var(--dsw-alias-state-error-primary)}.ls-tb-card-review{border-left:2px solid var(--dsw-alias-state-warn-primary)}.ls-tb-card-doing{border-left:2px solid var(--dsw-alias-brand-primary)}.ls-tb-card-done{opacity:.82}
 .ls-tb-rail{display:flex;flex-direction:column;gap:1px;padding:6px 4px;border-right:1px solid var(--dsw-alias-border-l1);background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 55%,transparent);flex:none;width:31px}
@@ -5616,6 +5831,18 @@ window.__ModuleLoader__.load({
   .ls-grid,.ls-results-grid{gap:12px}
 }
 
+/* horizontal columns, vertical cards */
+.ls-tb-board{grid-template-columns:repeat(5,minmax(0,1fr))}
+.ls-tb-move{display:flex;align-items:center;gap:5px;font-size:9.5px;color:var(--dsw-alias-label-secondary);margin-top:1px}
+.ls-tb-move-select{background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l1);border-radius:6px;color:var(--dsw-alias-label-primary);cursor:pointer}
+.ls-tb-move-select{font-size:9.5px;padding:3px 5px;max-width:112px}
+.ls-tb-morebtn{appearance:none;border:1px dashed var(--dsw-alias-border-l1);background:none;color:var(--dsw-alias-label-secondary);border-radius:8px;font:inherit;font-size:10px;padding:6px 10px;cursor:pointer;width:100%}
+.ls-tb-morebtn:hover{color:var(--dsw-alias-label-primary);border-color:var(--dsw-alias-border-l2)}
+.ls-tb-ghost{position:fixed;z-index:1400;pointer-events:none;display:flex;align-items:center;gap:6px;max-width:240px;padding:7px 10px;border:1px solid var(--dsw-alias-border-l2);border-radius:9px;background:var(--dsw-alias-bg-base);box-shadow:0 10px 30px rgba(0,0,0,.28);font-size:11px;color:var(--dsw-alias-label-primary);opacity:.94}
+.ls-tb-ghost span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ls-tb-ghost em{margin-left:auto;font-style:normal;font-size:9px;color:var(--dsw-alias-brand-primary);border:1px solid currentColor;border-radius:999px;padding:1px 5px;white-space:nowrap}
+@media (max-width:900px){.ls-tb-board{grid-template-columns:repeat(5,minmax(200px,1fr))}}
+
 `;
 
     return {
@@ -5637,15 +5864,6 @@ window.__ModuleLoader__.load({
             console.warn('[loonggg-skills] startTask failed', error);
           }
         };
-        const openFloat = () => {
-          try { window.localStorage.setItem('loonggg-skills:float-open', '1'); } catch {}
-          window.dispatchEvent(new CustomEvent('loonggg-skills:open-float'));
-          try {
-            ctx.layout.selectPanel(null);
-          } catch (error) {
-            console.warn('[loonggg-skills] close panel failed', error);
-          }
-        };
         const openSource = (sessionId) => {
           try {
             ctx.uiWorkspace.openSession(sessionId);
@@ -5663,7 +5881,7 @@ window.__ModuleLoader__.load({
           ),
         );
         ctx.slots.inject('main', () =>
-          ctx.slots.register({ name: 'main', key: PANEL_KEY }, () => h(Panel, { t, openSession, openSource, onFloat: openFloat })),
+          ctx.slots.register({ name: 'main', key: PANEL_KEY }, () => h(Panel, { t, openSession, openSource })),
         );
         ctx.slots.inject('sidebar.panellist', () =>
           ctx.slots.register(
